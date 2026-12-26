@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 
 class AppCard extends StatelessWidget {
@@ -65,7 +66,11 @@ class LabeledField extends StatelessWidget {
     this.keyboardType,
     this.maxLines = 1,
     this.readOnly = false,
+    this.obscureText = false,
     this.prefixText,
+    this.suffixIcon,
+    this.inputFormatters,
+    this.onChanged,
     this.validator,
   });
 
@@ -75,6 +80,10 @@ class LabeledField extends StatelessWidget {
   final TextInputType? keyboardType;
   final int maxLines;
   final bool readOnly;
+  final bool obscureText;
+  final Widget? suffixIcon;
+  final List<TextInputFormatter>? inputFormatters;
+  final ValueChanged<String>? onChanged;
   final String? Function(String?)? validator;
 
   @override
@@ -86,13 +95,17 @@ class LabeledField extends StatelessWidget {
       TextFormField(
         controller: controller,
         keyboardType: keyboardType,
-        maxLines: maxLines,
+        maxLines: obscureText ? 1 : maxLines,
         readOnly: readOnly,
+        obscureText: obscureText,
+        inputFormatters: inputFormatters,
+        onChanged: onChanged,
         validator: validator,
         style: TextStyle(fontSize: 13, color: readOnly ? AppColors.gray : AppColors.black),
         decoration: InputDecoration(
           hintText: hint,
           prefixText: prefixText,
+          suffixIcon: suffixIcon,
           fillColor: readOnly
               ? AppColors.lightGray.withValues(alpha: 0.35)
               : AppColors.pureWhite,

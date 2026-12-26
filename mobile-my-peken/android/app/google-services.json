@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "998674880606",
+    "project_id": "mypeken-tubes",
+    "storage_bucket": "mypeken-tubes.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:998674880606:android:c460a5349a8ebcc16cfccf",
+        "android_client_info": {
+          "package_name": "com.example.admin_my_peken"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDtvDbMFfwotkfK7GVmw9861gItJ7daEbM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:998674880606:android:b2f7baadbb79829e6cfccf",
+        "android_client_info": {
+          "package_name": "com.mypeken.mobile_my_peken"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDtvDbMFfwotkfK7GVmw9861gItJ7daEbM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

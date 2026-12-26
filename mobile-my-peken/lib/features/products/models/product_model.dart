@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 class ProductVariant {
@@ -10,6 +11,20 @@ class ProductVariant {
 
   final String id, name;
   final int stock, priceDelta;
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'stock': stock,
+    'priceDelta': priceDelta,
+  };
+
+  factory ProductVariant.fromMap(Map<String, dynamic> map) => ProductVariant(
+    id: (map['id'] ?? '').toString(),
+    name: (map['name'] ?? '').toString(),
+    stock: (map['stock'] as num?)?.toInt() ?? 0,
+    priceDelta: (map['priceDelta'] as num?)?.toInt() ?? 0,
+  );
 }
 
 class ProductReview {
@@ -25,6 +40,27 @@ class ProductReview {
   final String reviewerName, reviewerEmail, comment, date;
   final int rating;
   final String? variantName;
+
+  Map<String, dynamic> toMap() => {
+    'reviewerName': reviewerName,
+    'reviewerEmail': reviewerEmail,
+    'rating': rating,
+    'comment': comment,
+    'date': date,
+    'variantName': variantName ?? '',
+  };
+
+  factory ProductReview.fromMap(Map<String, dynamic> map) {
+    final vName = (map['variantName'] ?? '').toString();
+    return ProductReview(
+      reviewerName: (map['reviewerName'] ?? '').toString(),
+      reviewerEmail: (map['reviewerEmail'] ?? '').toString(),
+      rating: (map['rating'] as num?)?.toInt() ?? 5,
+      comment: (map['comment'] ?? '').toString(),
+      date: (map['date'] ?? '').toString(),
+      variantName: vName.isNotEmpty ? vName : null,
+    );
+  }
 }
 
 class Product {
@@ -100,4 +136,68 @@ class Product {
     reviews: reviews ?? this.reviews,
     isHidden: isHidden ?? this.isHidden,
   );
+
+  Map<String, dynamic> toMap() => {
+    'title': title,
+    'description': description,
+    'category': category,
+    'price': price,
+    'rating': rating,
+    'stock': stock,
+    'brand': brand,
+    'sku': sku,
+    'weightGram': weightGram,
+    'thumbnail': thumbnail,
+    'thumbnailBase64': thumbnailBytes != null ? base64Encode(thumbnailBytes!) : '',
+    'images': images,
+    'storeName': storeName,
+    'hook': hook,
+    'sellQuantity': sellQuantity,
+    'variants': variants.map((v) => v.toMap()).toList(),
+    'reviews': reviews.map((r) => r.toMap()).toList(),
+    'isHidden': isHidden,
+  };
+
+  factory Product.fromMap(Map<String, dynamic> map, {String id = ''}) {
+    Uint8List? decoded;
+    final b64 = (map['thumbnailBase64'] ?? '').toString();
+    if (b64.isNotEmpty) {
+      try {
+        decoded = base64Decode(b64);
+      } catch (_) {}
+    }
+    final rawImages = (map['images'] as List?)?.map((e) => e.toString()).toList() ?? const [];
+    final rawVariants = (map['variants'] as List?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(ProductVariant.fromMap)
+            .toList() ??
+        const [];
+    final rawReviews = (map['reviews'] as List?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(ProductReview.fromMap)
+            .toList() ??
+        const [];
+
+    return Product(
+      id: id.isNotEmpty ? id : (map['id'] ?? '').toString(),
+      title: (map['title'] ?? '').toString(),
+      description: (map['description'] ?? '').toString(),
+      category: (map['category'] ?? 'groceries').toString(),
+      price: (map['price'] as num?)?.toInt() ?? 0,
+      rating: (map['rating'] as num?)?.toDouble() ?? 4.8,
+      stock: (map['stock'] as num?)?.toInt() ?? 0,
+      brand: (map['brand'] ?? 'Peken Bali').toString(),
+      sku: (map['sku'] ?? 'MPK-001').toString(),
+      weightGram: (map['weightGram'] as num?)?.toInt() ?? 250,
+      thumbnail: (map['thumbnail'] ?? 'assets/images/products/1g.png').toString(),
+      thumbnailBytes: decoded,
+      images: rawImages,
+      storeName: (map['storeName'] ?? 'Peken Bali Official Store').toString(),
+      hook: (map['hook'] ?? 'Produk Unggulan MyPeken').toString(),
+      sellQuantity: (map['sellQuantity'] as num?)?.toInt() ?? 0,
+      variants: rawVariants,
+      reviews: rawReviews,
+      isHidden: map['isHidden'] == true,
+    );
+  }
 }

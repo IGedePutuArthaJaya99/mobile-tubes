@@ -17,11 +17,84 @@ class AccountTab extends StatelessWidget {
   final VoidCallback onOpenSeller;
   final VoidCallback onGoShopping;
 
-  String _kycMenuTitle(KycSubmission? kyc) => switch (kyc?.status) {
-    KycStatus.pending => 'KYC Toko (Menunggu Admin)',
-    KycStatus.approved => 'Status KYC Toko (Aktif)',
-    _ => 'Buka Toko Gratis (KYC)',
-  };
+  String _kycMenuTitle(AppControllers app) {
+    if (app.auth.isSeller) return 'Status KYC Toko (Aktif)';
+    return switch (app.kyc.submission?.status) {
+      KycStatus.pending => 'KYC Toko (Menunggu Admin)',
+      KycStatus.approved => 'Status KYC Toko (Aktif)',
+      KycStatus.rejected => 'KYC Toko (Ditolak — Perbaiki)',
+      _ => 'Buka Toko Gratis (KYC)',
+    };
+  }
+
+  void _openKyc(BuildContext context, AppControllers app) {
+    if (!app.auth.isLoggedIn) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Silakan masuk atau daftar terlebih dahulu untuk membuka toko.'),
+            backgroundColor: AppColors.brand,
+          ),
+        );
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthScreen()));
+      return;
+    }
+    ScaffoldMessenger.of(context).clearSnackBars();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => KycRegistrationScreen(
+          onGoSellerDashboard: onOpenSeller,
+          onGoShopping: onGoShopping,
+        ),
+      ),
+    );
+  }
+
+  void _openSeller(BuildContext context, AppControllers app) {
+    if (!app.auth.isLoggedIn) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Silakan masuk terlebih dahulu untuk mengakses Dashboard Penjual.'),
+            backgroundColor: AppColors.highlight,
+          ),
+        );
+      return;
+    }
+    if (!app.auth.isSeller) {
+      final msg = switch (app.kyc.submission?.status) {
+        KycStatus.pending => 'Pengajuan toko kamu masih menunggu persetujuan Admin.',
+        KycStatus.rejected => 'Pengajuan toko ditolak. Perbaiki data KYC terlebih dahulu.',
+        _ => 'Akses ditolak. Daftar KYC toko dan tunggu persetujuan Admin terlebih dahulu.',
+      };
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(content: Text(msg), backgroundColor: AppColors.highlight),
+        );
+      return;
+    }
+    if (app.auth.storeSuspended) {
+      final dur = app.auth.storeSuspendUntil.isNotEmpty ? ' (${app.auth.storeSuspendUntil})' : '';
+      final reason = app.auth.storeSuspendReason.isNotEmpty
+          ? app.auth.storeSuspendReason
+          : 'Hubungi Admin MyPeken.';
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('Toko kamu sedang disuspend$dur: $reason'),
+            backgroundColor: AppColors.highlight,
+          ),
+        );
+      return;
+    }
+    ScaffoldMessenger.of(context).clearSnackBars();
+    onOpenSeller();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +104,17 @@ class AccountTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
+        if (!auth.isLoggedIn && auth.lastKickMessage.isNotEmpty) ...[
+          _AlertBanner(message: auth.lastKickMessage),
+          const SizedBox(height: 12),
+        ],
+        if (auth.isLoggedIn && auth.isSeller && auth.storeSuspended) ...[
+          _AlertBanner(
+            message:
+                'Toko kamu sedang disuspend${auth.storeSuspendUntil.isNotEmpty ? ' (${auth.storeSuspendUntil})' : ''}: ${auth.storeSuspendReason.isNotEmpty ? auth.storeSuspendReason : 'Hubungi Admin MyPeken.'}',
+          ),
+          const SizedBox(height: 12),
+        ],
         AppCard(
           child: Row(
             children: [
@@ -50,12 +134,30 @@ class AccountTab extends StatelessWidget {
                     ),
                     Text(
                       auth.isLoggedIn
-                          ? (auth.userIdentifier.isNotEmpty
-                              ? auth.userIdentifier
-                              : 'Akun Pembeli Aktif')
+                          ? auth.userPhone
                           : 'Masuk untuk mulai berbelanja & membuka toko',
                       style: const TextStyle(fontSize: 12, color: AppColors.gray),
                     ),
+                    if (auth.isLoggedIn) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: auth.isSeller
+                              ? AppColors.brand.withValues(alpha: 0.14)
+                              : AppColors.cta.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          auth.roleLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: auth.isSeller ? AppColors.brand : AppColors.pendingText,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -104,24 +206,16 @@ class AccountTab extends StatelessWidget {
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.storefront_outlined, color: AppColors.brand),
-                title: Text(_kycMenuTitle(app.kyc.submission)),
+                title: Text(_kycMenuTitle(app)),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => KycRegistrationScreen(
-                      onGoSellerDashboard: onOpenSeller,
-                      onGoShopping: onGoShopping,
-                    ),
-                  ),
-                ),
+                onTap: () => _openKyc(context, app),
               ),
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.swap_horiz, color: AppColors.cta),
                 title: const Text('Beralih ke Dashboard Penjual'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: onOpenSeller,
+                onTap: () => _openSeller(context, app),
               ),
               if (auth.isLoggedIn) ...[
                 const Divider(),
@@ -137,4 +231,28 @@ class AccountTab extends StatelessWidget {
       ],
     );
   }
+}
+
+class _AlertBanner extends StatelessWidget {
+  const _AlertBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.highlight.withValues(alpha: 0.1),
+      borderRadius: BorderRadius.circular(10),
+      border: Border.all(color: AppColors.highlight.withValues(alpha: 0.4)),
+    ),
+    child: Text(
+      message,
+      style: const TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: AppColors.highlight,
+      ),
+    ),
+  );
 }

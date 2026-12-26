@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../app/app_scope.dart';
+import '../../../../core/services/order_firestore_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/common_widgets.dart';
@@ -16,12 +17,37 @@ class CheckoutScreen extends StatefulWidget {
 class _CheckoutScreenState extends State<CheckoutScreen> {
   String _courierId = kCouriers.first.id;
   String _paymentId = kPayments.first.id;
+  bool _paying = false;
 
   int get _shippingCost => kCouriers.firstWhere((c) => c.id == _courierId).cost;
 
-  void _handlePay(AppControllers app, int grandTotal) {
+  Future<void> _handlePay(AppControllers app, int serviceFee, int grandTotal) async {
+    if (_paying) return;
     final courierLabel = kCouriers.firstWhere((c) => c.id == _courierId).label;
     final payLabel = kPayments.firstWhere((p) => p.id == _paymentId).label;
+
+    setState(() => _paying = true);
+    final err = await OrderFirestoreService().createOrder(
+      userId: app.auth.userId,
+      username: app.auth.userName,
+      items: List.of(app.cart.items),
+      subtotal: app.cart.totalPrice,
+      shippingCost: _shippingCost,
+      serviceFee: serviceFee,
+      grandTotal: grandTotal,
+      courier: courierLabel,
+      payment: payLabel,
+      location: app.auth.selectedLocation,
+    );
+    if (!mounted) return;
+    setState(() => _paying = false);
+
+    if (err != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(err), backgroundColor: AppColors.highlight),
+      );
+      return;
+    }
 
     showDialog<void>(
       context: context,
@@ -148,8 +174,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
           const SizedBox(height: 16),
           ElevatedButton(
-            onPressed: () => _handlePay(app, grandTotal),
-            child: const Text('Bayar Sekarang'),
+            onPressed: _paying ? null : () => _handlePay(app, serviceFee, grandTotal),
+            child: _paying
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.pureWhite),
+                  )
+                : const Text('Bayar Sekarang'),
           ),
         ],
       ),

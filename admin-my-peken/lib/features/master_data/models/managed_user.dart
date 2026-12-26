@@ -1,0 +1,65 @@
+class ManagedUser {
+  const ManagedUser({
+    required this.id,
+    required this.username,
+    required this.phone,
+    this.password = '',
+    this.isSeller = false,
+    this.status = 'active',
+    this.suspendType = '',
+    this.suspendUntil = '',
+    this.suspendReason = '',
+    this.createdAt = '',
+  });
+
+  final String id, username, phone, password;
+  final bool isSeller;
+  final String status, suspendType, suspendUntil, suspendReason, createdAt;
+
+  String get roleLabel => isSeller ? 'Pembeli & Penjual' : 'Pembeli';
+  bool get isSuspended => status == 'suspended';
+
+  ManagedUser copyWith({
+    bool? isSeller,
+    String? status,
+    String? suspendType,
+    String? suspendUntil,
+    String? suspendReason,
+  }) => ManagedUser(
+    id: id,
+    username: username,
+    phone: phone,
+    password: password,
+    isSeller: isSeller ?? this.isSeller,
+    status: status ?? this.status,
+    suspendType: suspendType ?? this.suspendType,
+    suspendUntil: suspendUntil ?? this.suspendUntil,
+    suspendReason: suspendReason ?? this.suspendReason,
+    createdAt: createdAt,
+  );
+
+  Map<String, dynamic> toMap() => {
+    'username': username,
+    'phone': phone,
+    'password': password,
+    'isSeller': isSeller,
+    'status': status,
+    'suspendType': suspendType,
+    'suspendUntil': suspendUntil,
+    'suspendReason': suspendReason,
+    'createdAt': createdAt,
+  };
+
+  factory ManagedUser.fromMap(Map<String, dynamic> map, {String id = ''}) => ManagedUser(
+    id: id.isNotEmpty ? id : (map['id'] ?? '').toString(),
+    username: (map['username'] ?? '').toString(),
+    phone: (map['phone'] ?? '').toString(),
+    password: (map['password'] ?? '').toString(),
+    isSeller: map['isSeller'] == true,
+    status: (map['status'] ?? 'active').toString(),
+    suspendType: (map['suspendType'] ?? '').toString(),
+    suspendUntil: (map['suspendUntil'] ?? '').toString(),
+    suspendReason: (map['suspendReason'] ?? '').toString(),
+    createdAt: (map['createdAt'] ?? '').toString(),
+  );
+}

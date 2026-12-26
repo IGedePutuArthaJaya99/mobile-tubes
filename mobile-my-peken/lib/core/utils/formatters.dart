@@ -48,7 +48,10 @@ String formatTodayDate() {
 String onlyDigits(String value) => value.replaceAll(RegExp(r'\D'), '');
 
 bool isValidIndoPhone(String value) =>
-    RegExp(r'^(\+62|62|0)8[1-9][0-9]{7,11}$').hasMatch(value.trim());
+    RegExp(r'^08[1-9][0-9]{7,10}$').hasMatch(value.trim());
+
+bool isValidUsername(String value) =>
+    RegExp(r'^[a-zA-Z0-9_]{3,20}$').hasMatch(value.trim());
 
 bool isValidEmail(String value) =>
     RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value.trim());

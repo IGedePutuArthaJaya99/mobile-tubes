@@ -7,6 +7,13 @@ import '../features/seller/kyc/state/kyc_state.dart';
 import '../features/wallet/state/wallet_state.dart';
 
 class AppControllers {
+  AppControllers() {
+    auth.onLoggedOut = () {
+      kyc.reset();
+      cart.reset();
+    };
+  }
+
   final AuthState auth = AuthState();
   final ProductState products = ProductState();
   final CartState cart = CartState();

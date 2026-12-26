@@ -12,6 +12,8 @@ class ImageUploadBox extends StatelessWidget {
     required this.onRemoved,
     this.errorText,
     this.height = 128,
+    this.preferFrontCamera = false,
+    this.showKtpFrame = false,
   });
 
   final String label, hint;
@@ -20,9 +22,16 @@ class ImageUploadBox extends StatelessWidget {
   final VoidCallback onRemoved;
   final String? errorText;
   final double height;
+  final bool preferFrontCamera;
+  final bool showKtpFrame;
 
   Future<void> _selectImage(BuildContext context) async {
-    final picked = await pickImageWithSheet(context);
+    final picked = await pickImageWithSheet(
+      context,
+      cameraTitle: label.replaceAll('*', '').trim(),
+      preferFrontCamera: preferFrontCamera,
+      showKtpFrame: showKtpFrame,
+    );
     if (picked != null) onPicked(picked);
   }
 
