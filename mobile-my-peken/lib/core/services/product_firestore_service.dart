@@ -2,37 +2,52 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../../features/products/models/product_model.dart';
 
+const int _maxProductPhotoChars = 900000;
+
 class ProductFirestoreService {
   bool get isReady => Firebase.apps.isNotEmpty;
 
-  CollectionReference<Map<String, dynamic>> get _col =>
+  CollectionReference<Map<String, dynamic>> get _products =>
       FirebaseFirestore.instance.collection('products');
 
-  Future<void> seedIfEmpty(List<Product> seeds) async {
-    try {
-      final snap = await _col.limit(1).get();
-      if (snap.docs.isNotEmpty) return;
-      final batch = FirebaseFirestore.instance.batch();
-      for (final p in seeds) {
-        batch.set(_col.doc(p.id), p.toMap());
-      }
-      await batch.commit();
-    } catch (_) {}
+  Stream<QuerySnapshot<Map<String, dynamic>>> getProducts() {
+    if (!isReady) return const Stream.empty();
+    return _products.snapshots();
   }
 
-  Stream<List<Product>> watchProducts() => _col.snapshots().map(
-    (snap) => snap.docs.map((d) => Product.fromMap(d.data(), id: d.id)).toList(),
-  );
-
-  Future<void> saveProduct(Product product) async {
-    try {
-      await _col.doc(product.id).set(product.toMap());
-    } catch (_) {}
+  Stream<DocumentSnapshot<Map<String, dynamic>>> getProductById(String id) {
+    if (!isReady || id.isEmpty) return const Stream.empty();
+    return _products.doc(id).snapshots();
   }
 
-  Future<void> deleteProduct(String id) async {
-    try {
-      await _col.doc(id).delete();
-    } catch (_) {}
+  Future<void> createProduct(Product product) async {
+    final data = product.toMap();
+    _validatePhotoSize(data);
+    await _products.add(data);
+  }
+
+  Future<void> updateProduct(Product product) async {
+    final data = product.toMap();
+    _validatePhotoSize(data);
+    await _products.doc(product.id).update(data);
+  }
+
+  Future<void> updateProductReviews(String id, List<ProductReview> reviews) {
+    return _products.doc(id).update({
+      'reviews': reviews.map((review) => review.toMap()).toList(),
+    });
+  }
+
+  Future<void> deleteProduct(String id) {
+    return _products.doc(id).delete();
+  }
+
+  void _validatePhotoSize(Map<String, dynamic> data) {
+    final photoBase64 = (data['thumbnailBase64'] ?? '').toString();
+    if (photoBase64.length > _maxProductPhotoChars) {
+      throw const FormatException(
+        'Ukuran foto produk terlalu besar. Gunakan foto yang lebih kecil.',
+      );
+    }
   }
 }

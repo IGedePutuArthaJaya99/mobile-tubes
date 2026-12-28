@@ -4,6 +4,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/common_widgets.dart';
 import '../../../../core/widgets/product_thumb.dart';
+import '../../../products/widgets/product_stream_builder.dart';
 import 'product_form_screen.dart';
 
 class EtalaseScreen extends StatefulWidget {
@@ -18,12 +19,8 @@ class _EtalaseScreenState extends State<EtalaseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final products = AppScope.of(context).products.items;
+    final app = AppScope.of(context);
     final q = _query.trim().toLowerCase();
-    final list = products.where((p) {
-      if (q.isEmpty) return true;
-      return p.title.toLowerCase().contains(q) || p.category.toLowerCase().contains(q);
-    }).toList();
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -48,69 +45,90 @@ class _EtalaseScreenState extends State<EtalaseScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          if (list.isEmpty)
-            const EmptyView(
-              icon: Icons.inventory_2_outlined,
-              message: 'Produk tidak ditemukan di etalase.',
-            )
-          else
-            ...list.map(
-              (p) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: AppCard(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      ProductThumb(
-                        path: p.thumbnail,
-                        memoryBytes: p.thumbnailBytes,
-                        width: 64,
-                        height: 64,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    p.title,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-                                  ),
+          ProductStreamBuilder(
+            service: app.productService,
+            builder: (context, products) {
+              final list = products.where((p) {
+                if (q.isEmpty) return true;
+                return p.title.toLowerCase().contains(q) ||
+                    p.category.toLowerCase().contains(q);
+              }).toList();
+
+              if (products.isEmpty) {
+                return const EmptyView(
+                  icon: Icons.inventory_2_outlined,
+                  message: 'Belum ada produk di etalase.',
+                );
+              }
+              if (list.isEmpty) {
+                return const EmptyView(
+                  icon: Icons.search_off,
+                  message: 'Produk tidak ditemukan di etalase.',
+                );
+              }
+              return Column(
+                children: list
+                    .map(
+                      (p) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: AppCard(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            children: [
+                              ProductThumb(
+                                path: p.thumbnail,
+                                memoryBytes: p.thumbnailBytes,
+                                width: 64,
+                                height: 64,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            p.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                                          ),
+                                        ),
+                                        if (p.isHidden) const StatusBadge(status: 'hidden'),
+                                      ],
+                                    ),
+                                    Text(
+                                      '${p.category} | Stok: ${p.stock}',
+                                      style: const TextStyle(fontSize: 11, color: AppColors.gray),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      formatRupiah(p.price),
+                                      style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brand),
+                                    ),
+                                  ],
                                 ),
-                                if (p.isHidden) const StatusBadge(status: 'hidden'),
-                              ],
-                            ),
-                            Text(
-                              '${p.category} · Stok: ${p.stock}',
-                              style: const TextStyle(fontSize: 11, color: AppColors.gray),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              formatRupiah(p.price),
-                              style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.brand),
-                            ),
-                          ],
+                              ),
+                              const SizedBox(width: 6),
+                              OutlinedButton.icon(
+                                onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => ProductFormScreen(product: p)),
+                                ),
+                                icon: const Icon(Icons.edit_outlined, size: 16),
+                                label: const Text('Edit'),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      OutlinedButton.icon(
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => ProductFormScreen(product: p)),
-                        ),
-                        icon: const Icon(Icons.edit_outlined, size: 16),
-                        label: const Text('Edit'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+                    )
+                    .toList(),
+              );
+            },
+          ),
         ],
       ),
     );
