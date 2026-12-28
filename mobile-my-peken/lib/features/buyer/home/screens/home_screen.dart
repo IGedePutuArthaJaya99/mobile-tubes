@@ -4,9 +4,12 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/common_widgets.dart';
 import '../../../../core/widgets/product_thumb.dart';
-import '../../../products/data/product_seed.dart';
+import '../../../auth/screens/auth_screen.dart';
+import '../../../products/data/product_categories.dart';
 import '../../../products/models/product_model.dart';
+import '../../../products/widgets/product_stream_builder.dart';
 import '../../../seller/kyc/data/kyc_options.dart';
+import '../../address/screens/address_list_screen.dart';
 import '../../cart/utils/cart_guard.dart';
 import 'product_detail_screen.dart';
 
@@ -26,7 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final q = _query.trim().toLowerCase();
     final list = all.where((p) {
       if (p.isHidden) return false;
-      if (_category != 'all' && p.category != _category) return false;
+      if (_category != 'all' && p.category.toLowerCase() != _category) return false;
       if (q.isEmpty) return true;
       return p.title.toLowerCase().contains(q) ||
           p.description.toLowerCase().contains(q) ||
@@ -70,6 +73,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
             ),
+            const Divider(),
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.edit_location_alt_outlined, color: AppColors.brand),
+              title: const Text(
+                'Masuk & Kelola Alamat',
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.brand),
+              ),
+              trailing: const Icon(Icons.chevron_right, size: 18, color: AppColors.brand),
+              onTap: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AuthScreen()),
+                );
+              },
+            ),
           ],
         ),
       ),
@@ -79,20 +99,30 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    final items = _filtered(app.products.items);
 
     return ListView(
       padding: const EdgeInsets.all(14),
       children: [
         InkWell(
-          onTap: () => _pickLocation(app),
+          onTap: () {
+            if (app.auth.isLoggedIn) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AddressListScreen()),
+              );
+              return;
+            }
+            _pickLocation(app);
+          },
           child: Row(
             children: [
               const Icon(Icons.location_on, size: 16, color: AppColors.brand),
               const SizedBox(width: 4),
               Expanded(
                 child: Text(
-                  'Dikirim ke ${app.auth.selectedLocation}',
+                  app.auth.isLoggedIn && app.address.activeAddress != null
+                      ? 'Dikirim ke ${app.address.activeAddress!.shortLabel}'
+                      : 'Dikirim ke ${app.auth.selectedLocation}',
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                 ),
@@ -154,47 +184,61 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                '${items.length} Produk Lokal',
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-              ),
-            ),
-            DropdownButton<String>(
-              value: _sort,
-              isDense: true,
-              underline: const SizedBox.shrink(),
-              style: const TextStyle(fontSize: 12, color: AppColors.black),
-              items: const [
-                DropdownMenuItem(value: 'newest', child: Text('Terbaru')),
-                DropdownMenuItem(value: 'asc', child: Text('Termurah')),
-                DropdownMenuItem(value: 'desc', child: Text('Termahal')),
+        ProductStreamBuilder(
+          service: app.productService,
+          builder: (context, products) {
+            final visibleProducts = products.where((p) => !p.isHidden).toList();
+            final items = _filtered(visibleProducts);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${items.length} Produk Lokal',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    DropdownButton<String>(
+                      value: _sort,
+                      isDense: true,
+                      underline: const SizedBox.shrink(),
+                      style: const TextStyle(fontSize: 12, color: AppColors.black),
+                      items: const [
+                        DropdownMenuItem(value: 'newest', child: Text('Terbaru')),
+                        DropdownMenuItem(value: 'asc', child: Text('Termurah')),
+                        DropdownMenuItem(value: 'desc', child: Text('Termahal')),
+                      ],
+                      onChanged: (v) {
+                        if (v != null) setState(() => _sort = v);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (visibleProducts.isEmpty)
+                  const EmptyView(icon: Icons.inventory_2_outlined, message: 'Belum ada produk.')
+                else if (items.isEmpty)
+                  const EmptyView(icon: Icons.search_off, message: 'Produk tidak ditemukan.')
+                else
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: items.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 0.68,
+                    ),
+                    itemBuilder: (ctx, i) => _ProductGridCard(product: items[i]),
+                  ),
               ],
-              onChanged: (v) {
-                if (v != null) setState(() => _sort = v);
-              },
-            ),
-          ],
+            );
+          },
         ),
-        const SizedBox(height: 8),
-        if (items.isEmpty)
-          const EmptyView(icon: Icons.search_off, message: 'Produk tidak ditemukan.')
-        else
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: items.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 0.68,
-            ),
-            itemBuilder: (ctx, i) => _ProductGridCard(product: items[i]),
-          ),
       ],
     );
   }
@@ -218,11 +262,11 @@ class _ProductGridCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Center(
-              child: ProductThumb(
-                path: product.thumbnail,
-                memoryBytes: product.thumbnailBytes,
-              ),
+            child: ProductThumb(
+              path: product.thumbnail,
+              memoryBytes: product.thumbnailBytes,
+              width: double.infinity,
+              height: double.infinity,
             ),
           ),
           const SizedBox(height: 8),

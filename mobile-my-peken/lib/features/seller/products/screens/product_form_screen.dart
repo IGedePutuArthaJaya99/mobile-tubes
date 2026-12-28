@@ -5,7 +5,7 @@ import '../../../../core/utils/formatters.dart';
 import '../../../../core/utils/image_picker_helper.dart';
 import '../../../../core/widgets/common_widgets.dart';
 import '../../../../core/widgets/image_upload_box.dart';
-import '../../../products/data/product_seed.dart';
+import '../../../products/data/product_categories.dart';
 import '../../../products/models/product_model.dart';
 
 class ProductFormScreen extends StatefulWidget {
@@ -18,6 +18,9 @@ class ProductFormScreen extends StatefulWidget {
 }
 
 class _ProductFormScreenState extends State<ProductFormScreen> {
+  static final _editableCategories =
+      kProductCategories.where((c) => c.slug != 'all').toList();
+
   final _formKey = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.product?.title ?? '');
   late final _desc = TextEditingController(text: widget.product?.description ?? '');
@@ -26,12 +29,46 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   late final _brand = TextEditingController(text: widget.product?.brand ?? 'Peken Bali');
   late final _sku = TextEditingController(text: widget.product?.sku ?? '');
   late final _weight = TextEditingController(text: (widget.product?.weightGram ?? 250).toString());
-  late String _category = widget.product?.category ?? 'groceries';
+  late String _category = _resolveCategory(widget.product?.category);
   late bool _isHidden = widget.product?.isHidden ?? false;
   PickedImageData? _pickedPhoto;
   bool _removedPhoto = false;
+  bool _isSubmitting = false;
 
   bool get _isEdit => widget.product != null;
+
+  String _resolveCategory(String? raw) {
+    final normalized = (raw ?? '').trim().toLowerCase();
+    final exists = _editableCategories.any((c) => c.slug == normalized);
+    return exists ? normalized : _editableCategories.first.slug;
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(content: Text(message), backgroundColor: AppColors.highlight),
+      );
+  }
+
+  Future<void> _submitAction(
+    Future<void> Function() action, {
+    required String errorMessage,
+  }) async {
+    if (_isSubmitting) return;
+    setState(() => _isSubmitting = true);
+    try {
+      await action();
+      if (mounted) Navigator.pop(context);
+    } on FormatException catch (e) {
+      _showError(e.message);
+    } catch (_) {
+      _showError(errorMessage);
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
 
   @override
   void initState() {
@@ -50,54 +87,86 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     super.dispose();
   }
 
-  void _save() {
+  Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     final app = AppScope.of(context);
     final price = int.tryParse(onlyDigits(_price.text)) ?? 0;
     final stock = (int.tryParse(onlyDigits(_stock.text)) ?? 1).clamp(0, 99999);
     final weight = (int.tryParse(onlyDigits(_weight.text)) ?? 250).clamp(1, 99999);
+    final brand = _brand.text.trim().isEmpty ? 'Peken Bali' : _brand.text.trim();
+    final sku = _sku.text.trim().isEmpty ? 'MPK-NEW' : _sku.text.trim();
 
     if (_isEdit) {
-      app.products.update(
-        widget.product!.copyWith(
-          title: _title.text.trim(),
-          description: _desc.text.trim(),
-          category: _category,
-          price: price,
-          stock: stock,
-          brand: _brand.text.trim(),
-          sku: _sku.text.trim(),
-          weightGram: weight,
-          thumbnailBytes: _pickedPhoto?.bytes,
-          clearThumbnailBytes: _removedPhoto && _pickedPhoto == null,
-          isHidden: _isHidden,
-        ),
+      final updated = widget.product!.copyWith(
+        title: _title.text.trim(),
+        description: _desc.text.trim(),
+        category: _category,
+        price: price,
+        stock: stock,
+        brand: brand,
+        sku: sku,
+        weightGram: weight,
+        thumbnailBytes: _pickedPhoto?.bytes,
+        clearThumbnailBytes: _removedPhoto && _pickedPhoto == null,
+        isHidden: _isHidden,
       );
-    } else {
-      app.products.add(
-        Product(
-          id: DateTime.now().millisecondsSinceEpoch.toString(),
-          title: _title.text.trim(),
-          description: _desc.text.trim(),
-          category: _category,
-          price: price,
-          stock: stock,
-          brand: _brand.text.trim(),
-          sku: _sku.text.trim().isEmpty ? 'MPK-NEW' : _sku.text.trim(),
-          weightGram: weight,
-          thumbnailBytes: _pickedPhoto?.bytes,
-          storeName: app.kyc.storeName,
-        ),
+      await _submitAction(
+        () => app.productService.updateProduct(updated),
+        errorMessage: 'Gagal memperbarui produk. Periksa koneksi internet kamu.',
       );
+      return;
     }
-    Navigator.pop(context);
+
+    final newProduct = Product(
+      id: '',
+      title: _title.text.trim(),
+      description: _desc.text.trim(),
+      category: _category,
+      price: price,
+      stock: stock,
+      brand: brand,
+      sku: sku,
+      weightGram: weight,
+      thumbnail: '',
+      thumbnailBytes: _pickedPhoto?.bytes,
+      storeName: app.kyc.storeName,
+    );
+    await _submitAction(
+      () => app.productService.createProduct(newProduct),
+      errorMessage: 'Gagal menambahkan produk. Periksa koneksi internet kamu.',
+    );
+  }
+
+  void _confirmDelete() {
+    if (_isSubmitting || !_isEdit) return;
+    final product = widget.product!;
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus Produk?'),
+        content: Text('Hapus "${product.title}" dari etalase?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              _submitAction(
+                () => AppScope.of(context).productService.deleteProduct(product.id),
+                errorMessage: 'Gagal menghapus produk. Periksa koneksi internet kamu.',
+              );
+            },
+            child: const Text('Hapus', style: TextStyle(color: AppColors.highlight)),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final categories = kProductCategories.where((c) => c.slug != 'all').toList();
-
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEdit ? 'Edit Produk' : 'Tambah Produk'),
@@ -105,10 +174,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           if (_isEdit)
             IconButton(
               tooltip: 'Hapus Produk',
-              onPressed: () {
-                app.products.delete(widget.product!.id);
-                Navigator.pop(context);
-              },
+              onPressed: _isSubmitting ? null : _confirmDelete,
               icon: const Icon(Icons.delete_outline, color: AppColors.highlight),
             ),
         ],
@@ -153,8 +219,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   const SizedBox(height: 10),
                   LabeledDropdown<String>(
                     label: 'Kategori',
-                    value: categories.any((c) => c.slug == _category) ? _category : 'groceries',
-                    items: categories.map((c) => DropdownMenuItem(value: c.slug, child: Text(c.label))).toList(),
+                    value: _category,
+                    items: _editableCategories
+                        .map((c) => DropdownMenuItem(value: c.slug, child: Text(c.label)))
+                        .toList(),
                     onChanged: (v) => setState(() => _category = v),
                   ),
                   const SizedBox(height: 10),
@@ -211,8 +279,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   ],
                   const SizedBox(height: 14),
                   ElevatedButton(
-                    onPressed: _save,
-                    child: Text(_isEdit ? 'Simpan Perubahan' : 'Tambah Produk'),
+                    onPressed: _isSubmitting ? null : _save,
+                    child: _isSubmitting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.pureWhite),
+                          )
+                        : Text(_isEdit ? 'Simpan Perubahan' : 'Tambah Produk'),
                   ),
                 ],
               ),

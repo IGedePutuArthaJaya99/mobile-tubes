@@ -62,7 +62,7 @@ class CartItem {
       key: (map['key'] ?? '').toString(),
       productId: (map['productId'] ?? '').toString(),
       title: (map['title'] ?? '').toString(),
-      thumbnail: (map['thumbnail'] ?? 'assets/images/products/1g.png').toString(),
+      thumbnail: (map['thumbnail'] ?? '').toString(),
       thumbnailBytes: decoded,
       unitPrice: (map['unitPrice'] as num?)?.toInt() ?? 0,
       qty: (map['qty'] as num?)?.toInt() ?? 1,

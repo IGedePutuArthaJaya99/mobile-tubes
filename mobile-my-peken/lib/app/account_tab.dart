@@ -3,6 +3,7 @@ import '../core/theme/app_theme.dart';
 import '../core/utils/formatters.dart';
 import '../core/widgets/common_widgets.dart';
 import '../features/auth/screens/auth_screen.dart';
+import '../features/buyer/address/screens/address_list_screen.dart';
 import '../features/seller/kyc/models/kyc_submission.dart';
 import '../features/seller/kyc/screens/kyc_registration_screen.dart';
 import 'app_scope.dart';
@@ -22,9 +23,29 @@ class AccountTab extends StatelessWidget {
     return switch (app.kyc.submission?.status) {
       KycStatus.pending => 'KYC Toko (Menunggu Admin)',
       KycStatus.approved => 'Status KYC Toko (Aktif)',
-      KycStatus.rejected => 'KYC Toko (Ditolak — Perbaiki)',
+      KycStatus.rejected => 'KYC Toko (Ditolak - Perbaiki)',
       _ => 'Buka Toko Gratis (KYC)',
     };
+  }
+
+  void _openAddresses(BuildContext context, AppControllers app) {
+    if (!app.auth.isLoggedIn) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Silakan masuk atau daftar terlebih dahulu untuk mengelola alamat.'),
+            backgroundColor: AppColors.brand,
+          ),
+        );
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthScreen()));
+      return;
+    }
+    ScaffoldMessenger.of(context).clearSnackBars();
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AddressListScreen()),
+    );
   }
 
   void _openKyc(BuildContext context, AppControllers app) {
@@ -202,6 +223,21 @@ class AccountTab extends StatelessWidget {
                   formatRupiah(app.wallet.buyerBalance),
                   style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.brand),
                 ),
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.location_on_outlined, color: AppColors.brand),
+                title: const Text('Daftar Alamat'),
+                subtitle: auth.isLoggedIn && app.address.activeAddress != null
+                    ? Text(
+                        app.address.activeAddress!.shortLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12, color: AppColors.gray),
+                      )
+                    : null,
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _openAddresses(context, app),
               ),
               const Divider(),
               ListTile(

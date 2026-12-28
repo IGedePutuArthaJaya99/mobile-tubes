@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import '../core/services/product_firestore_service.dart';
 import '../features/auth/state/auth_state.dart';
+import '../features/buyer/address/state/address_state.dart';
 import '../features/buyer/cart/state/cart_state.dart';
-import '../features/products/state/product_state.dart';
 import '../features/seller/chat/state/chat_state.dart';
 import '../features/seller/kyc/state/kyc_state.dart';
 import '../features/wallet/state/wallet_state.dart';
@@ -11,11 +12,13 @@ class AppControllers {
     auth.onLoggedOut = () {
       kyc.reset();
       cart.reset();
+      address.reset();
     };
   }
 
   final AuthState auth = AuthState();
-  final ProductState products = ProductState();
+  final ProductFirestoreService productService = ProductFirestoreService();
+  final AddressState address = AddressState();
   final CartState cart = CartState();
   final KycState kyc = KycState();
   final WalletState wallet = WalletState();
@@ -23,7 +26,7 @@ class AppControllers {
 
   late final Listenable listenable = Listenable.merge([
     auth,
-    products,
+    address,
     cart,
     kyc,
     wallet,
@@ -32,7 +35,7 @@ class AppControllers {
 
   void dispose() {
     auth.dispose();
-    products.dispose();
+    address.dispose();
     cart.dispose();
     kyc.dispose();
     wallet.dispose();

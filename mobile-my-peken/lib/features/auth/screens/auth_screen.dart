@@ -105,6 +105,7 @@ class _AuthScreenState extends State<AuthScreen> {
     }
     app.kyc.bindUser(app.auth.userId);
     app.cart.bindUser(app.auth.userId);
+    app.address.bindUser(app.auth.userId);
     Navigator.pop(context, true);
   }
 
