@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+    function noPlaintextPassword() {
+      return !('password' in request.resource.data);
+    }
+
+    // PENTING: sebelum aturan ini di-deploy, admin-my-peken harus diberi
+    // login Firebase Auth dengan custom claim admin: true (diset lewat Admin SDK),
+    // jika tidak semua operasi admin akan ditolak permission-denied.
+    match /users/{uid} {
+      allow read: if isAdmin() || isOwner(uid);
+      allow create: if isAdmin() || (
+        isOwner(uid)
+        && noPlaintextPassword()
+        && request.resource.data.usernameLower is string
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+      );
+      allow update: if isAdmin() || (
+        isOwner(uid)
+        && noPlaintextPassword()
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+          ['isSeller', 'status', 'suspendType', 'suspendUntil', 'suspendReason']
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /stores/{storeId} {
+      allow read: if isAdmin() || isOwner(storeId);
+      allow write: if isAdmin();
+    }
+
+    match /kyc_submissions/{docId} {
+      allow read: if isAdmin() || isOwner(docId);
+      allow create, update: if isAdmin() || (
+        isOwner(docId)
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && (!exists(/databases/$(database)/documents/kyc_submissions/$(docId))
+            || get(/databases/$(database)/documents/kyc_submissions/$(docId)).data.status != 'approved')
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Katalog & chat dibaca sebelum login agar beranda dan seed tetap berjalan.
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isSignedIn() || isAdmin();
+    }
+    match /chats/{chatId} {
+      allow read: if true;
+      allow write: if isSignedIn() || isAdmin();
+    }
+
+    match /carts/{uid} {
+      allow read, write: if isAdmin() || isOwner(uid);
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+
+    match /withdrawals/{docId} {
+      allow read: if isSignedIn() || isAdmin();
+      allow create: if isSignedIn();
+      allow update, delete: if isAdmin();
+    }
+
+    match /expenses/{docId} {
+      allow read, write: if isSignedIn() || isAdmin();
+    }
+  }
+}

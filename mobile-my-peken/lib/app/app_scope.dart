@@ -8,6 +8,10 @@ import '../features/wallet/state/wallet_state.dart';
 
 class AppControllers {
   AppControllers() {
+    auth.onLoggedIn = (uid) {
+      kyc.bindUser(uid);
+      cart.bindUser(uid);
+    };
     auth.onLoggedOut = () {
       kyc.reset();
       cart.reset();

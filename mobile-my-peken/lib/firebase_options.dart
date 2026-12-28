@@ -62,13 +62,14 @@ class DefaultFirebaseOptions {
     projectId: 'mypeken-tubes',
     storageBucket: 'mypeken-tubes.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyArqISmN43968Vu-a5ztiLBL_hCnnRg7OQ',
     appId: '1:998674880606:ios:51af4cc2a54315eb6cfccf',
     messagingSenderId: '998674880606',
     projectId: 'mypeken-tubes',
     storageBucket: 'mypeken-tubes.firebasestorage.app',
+    androidClientId: '998674880606-i3iifbkfiqvrbkr1noirsj2dhuq12nj8.apps.googleusercontent.com',
+    iosClientId: '998674880606-2pdepg54tg2cbpja7j6addou0qqt8nmq.apps.googleusercontent.com',
     iosBundleId: 'com.mypeken.mobileMyPeken',
   );
 }

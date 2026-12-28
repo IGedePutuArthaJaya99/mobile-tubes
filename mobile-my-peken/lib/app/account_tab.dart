@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_theme.dart';
+import '../core/utils/auth_errors.dart';
 import '../core/utils/formatters.dart';
 import '../core/widgets/common_widgets.dart';
 import '../features/auth/screens/auth_screen.dart';
+import '../features/local_data/screens/local_items_screen.dart';
 import '../features/seller/kyc/models/kyc_submission.dart';
 import '../features/seller/kyc/screens/kyc_registration_screen.dart';
 import 'app_scope.dart';
@@ -96,6 +98,65 @@ class AccountTab extends StatelessWidget {
     onOpenSeller();
   }
 
+  void _openLocalItems(BuildContext context, AppControllers app) {
+    if (!app.auth.isLoggedIn) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Silakan masuk terlebih dahulu untuk membuka Catatan Lokal.'),
+            backgroundColor: AppColors.brand,
+          ),
+        );
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const AuthScreen()));
+      return;
+    }
+    ScaffoldMessenger.of(context).clearSnackBars();
+    Navigator.push(context, MaterialPageRoute(builder: (_) => const LocalItemsScreen()));
+  }
+
+  void _showNotice(BuildContext context, String? error, String success) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(error ?? success),
+          backgroundColor: error == null ? AppColors.brand : AppColors.highlight,
+        ),
+      );
+  }
+
+  Future<void> _linkGoogle(BuildContext context, AppControllers app) async {
+    try {
+      final err = await app.auth.linkGoogleAsync();
+      if (!context.mounted) return;
+      _showNotice(context, err, 'Akun Google berhasil ditautkan.');
+    } catch (e) {
+      if (!context.mounted) return;
+      _showNotice(context, authErrorMessage(e), '');
+    }
+  }
+
+  Future<void> _linkPassword(BuildContext context, AppControllers app) async {
+    final password = await showDialog<String>(
+      context: context,
+      builder: (_) => const _LinkPasswordDialog(),
+    );
+    if (password == null || !context.mounted) return;
+    try {
+      final err = await app.auth.linkEmailPasswordAsync(
+        email: app.auth.userEmail,
+        password: password,
+      );
+      if (!context.mounted) return;
+      _showNotice(context, err, 'Password berhasil ditambahkan. Kamu kini bisa masuk manual.');
+    } catch (e) {
+      if (!context.mounted) return;
+      _showNotice(context, authErrorMessage(e), '');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -118,10 +179,15 @@ class AccountTab extends StatelessWidget {
         AppCard(
           child: Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 26,
                 backgroundColor: AppColors.brand,
-                child: Icon(Icons.person, color: AppColors.pureWhite, size: 28),
+                backgroundImage: auth.currentUser?.photoUrl.startsWith('http') == true
+                    ? NetworkImage(auth.currentUser!.photoUrl)
+                    : null,
+                child: auth.currentUser?.photoUrl.startsWith('http') == true
+                    ? null
+                    : const Icon(Icons.person, color: AppColors.pureWhite, size: 28),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -134,7 +200,7 @@ class AccountTab extends StatelessWidget {
                     ),
                     Text(
                       auth.isLoggedIn
-                          ? auth.userPhone
+                          ? (auth.userPhone.isNotEmpty ? auth.userPhone : auth.userEmail)
                           : 'Masuk untuk mulai berbelanja & membuka toko',
                       style: const TextStyle(fontSize: 12, color: AppColors.gray),
                     ),
@@ -217,7 +283,29 @@ class AccountTab extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _openSeller(context, app),
               ),
-              if (auth.isLoggedIn) ...[
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.storage_outlined, color: AppColors.brand),
+                title: const Text('Catatan Lokal (SQLite)'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _openLocalItems(context, app),
+              ),
+              if (auth.isLoggedIn && auth.currentUser != null) ...[
+                const Divider(),
+                if (auth.currentUser!.isGoogleAccount)
+                  ListTile(
+                    leading: const Icon(Icons.lock_outline, color: AppColors.brand),
+                    title: const Text('Tambahkan Password (Login Manual)'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _linkPassword(context, app),
+                  )
+                else
+                  ListTile(
+                    leading: const Icon(Icons.link, color: AppColors.brand),
+                    title: const Text('Tautkan Akun Google'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => _linkGoogle(context, app),
+                  ),
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.logout, color: AppColors.highlight),
@@ -231,6 +319,79 @@ class AccountTab extends StatelessWidget {
       ],
     );
   }
+}
+
+class _LinkPasswordDialog extends StatefulWidget {
+  const _LinkPasswordDialog();
+
+  @override
+  State<_LinkPasswordDialog> createState() => _LinkPasswordDialogState();
+}
+
+class _LinkPasswordDialogState extends State<_LinkPasswordDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _passwordCtrl = TextEditingController();
+  final _confirmCtrl = TextEditingController();
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _passwordCtrl.dispose();
+    _confirmCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Tambahkan Password'),
+    content: Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'Password ini dipakai untuk masuk secara manual dengan email akun Google kamu.',
+            style: TextStyle(fontSize: 12, color: AppColors.gray),
+          ),
+          const SizedBox(height: 12),
+          LabeledField(
+            label: 'Password Baru *',
+            controller: _passwordCtrl,
+            hint: 'Minimal 6 karakter',
+            obscureText: _obscure,
+            suffixIcon: IconButton(
+              icon: Icon(_obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+              onPressed: () => setState(() => _obscure = !_obscure),
+            ),
+            validator: (v) => (v == null || v.length < 6)
+                ? 'Password minimal 6 karakter.'
+                : null,
+          ),
+          const SizedBox(height: 12),
+          LabeledField(
+            label: 'Ulangi Password *',
+            controller: _confirmCtrl,
+            hint: 'Ketik ulang password',
+            obscureText: _obscure,
+            validator: (v) => v != _passwordCtrl.text ? 'Password tidak sama.' : null,
+          ),
+        ],
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Batal'),
+      ),
+      ElevatedButton(
+        onPressed: () {
+          if (!_formKey.currentState!.validate()) return;
+          Navigator.pop(context, _passwordCtrl.text);
+        },
+        child: const Text('Simpan'),
+      ),
+    ],
+  );
 }
 
 class _AlertBanner extends StatelessWidget {

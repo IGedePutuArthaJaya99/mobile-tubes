@@ -2,8 +2,10 @@ class UserAccount {
   const UserAccount({
     required this.id,
     required this.username,
-    required this.phone,
-    required this.password,
+    required this.email,
+    this.phone = '',
+    this.photoUrl = '',
+    this.provider = 'password',
     this.isSeller = false,
     this.status = 'active',
     this.suspendType = '',
@@ -12,14 +14,21 @@ class UserAccount {
     this.createdAt = '',
   });
 
-  final String id, username, phone, password;
+  final String id, username, email, phone, photoUrl, provider;
   final bool isSeller;
   final String status, suspendType, suspendUntil, suspendReason, createdAt;
 
+  String get usernameLower => username.toLowerCase();
+  bool get isGoogleAccount => provider == 'google';
   String get roleLabel => isSeller ? 'Pembeli & Penjual' : 'Pembeli';
   bool get isSuspended => status == 'suspended';
 
   UserAccount copyWith({
+    String? username,
+    String? email,
+    String? phone,
+    String? photoUrl,
+    String? provider,
     bool? isSeller,
     String? status,
     String? suspendType,
@@ -27,9 +36,11 @@ class UserAccount {
     String? suspendReason,
   }) => UserAccount(
     id: id,
-    username: username,
-    phone: phone,
-    password: password,
+    username: username ?? this.username,
+    email: email ?? this.email,
+    phone: phone ?? this.phone,
+    photoUrl: photoUrl ?? this.photoUrl,
+    provider: provider ?? this.provider,
     isSeller: isSeller ?? this.isSeller,
     status: status ?? this.status,
     suspendType: suspendType ?? this.suspendType,
@@ -40,8 +51,11 @@ class UserAccount {
 
   Map<String, dynamic> toMap() => {
     'username': username,
+    'usernameLower': usernameLower,
+    'email': email,
     'phone': phone,
-    'password': password,
+    'photoUrl': photoUrl,
+    'provider': provider,
     'isSeller': isSeller,
     'status': status,
     'suspendType': suspendType,
@@ -53,8 +67,10 @@ class UserAccount {
   factory UserAccount.fromMap(Map<String, dynamic> map, {String id = ''}) => UserAccount(
     id: id.isNotEmpty ? id : (map['id'] ?? '').toString(),
     username: (map['username'] ?? '').toString(),
+    email: (map['email'] ?? '').toString(),
     phone: (map['phone'] ?? '').toString(),
-    password: (map['password'] ?? '').toString(),
+    photoUrl: (map['photoUrl'] ?? '').toString(),
+    provider: (map['provider'] ?? 'password').toString(),
     isSeller: map['isSeller'] == true,
     status: (map['status'] ?? 'active').toString(),
     suspendType: (map['suspendType'] ?? '').toString(),
