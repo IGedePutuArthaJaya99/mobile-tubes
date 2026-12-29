@@ -9,8 +9,10 @@ class AccountHttpController {
   // CRUD
   static Future<void> createAccount({
     required String username,
-    required String phone,
-    required String password,
+    required String email,
+    String phone = '',
+    String photoUrl = '',
+    String provider = 'password',
     bool isSeller = false,
     String status = 'active',
     String createdAt = '',
@@ -21,8 +23,10 @@ class AccountHttpController {
       body: jsonEncode({
         "username": username,
         "usernameLower": username.trim().toLowerCase(),
+        "email": email.trim().toLowerCase(),
         "phone": phone,
-        "password": password,
+        "photoUrl": photoUrl,
+        "provider": provider,
         "isSeller": isSeller,
         "status": status,
         "suspendType": "",

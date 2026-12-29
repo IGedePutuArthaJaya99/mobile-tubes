@@ -18,7 +18,7 @@ class UserAccount {
   final bool isSeller;
   final String status, suspendType, suspendUntil, suspendReason, createdAt;
 
-  String get usernameLower => username.toLowerCase();
+  String get usernameLower => username.trim().toLowerCase();
   bool get isGoogleAccount => provider == 'google';
   String get roleLabel => isSeller ? 'Pembeli & Penjual' : 'Pembeli';
   bool get isSuspended => status == 'suspended';
@@ -77,7 +77,7 @@ class UserAccount {
     phone: (map['phone'] ?? '').toString(),
     photoUrl: (map['photoUrl'] ?? '').toString(),
     provider: (map['provider'] ?? 'password').toString(),
-    isSeller: map['isSeller'] == true,
+    isSeller: map['isSeller'] == true || map['isSeller'] == 'true',
     status: (map['status'] ?? 'active').toString(),
     suspendType: (map['suspendType'] ?? '').toString(),
     suspendUntil: (map['suspendUntil'] ?? '').toString(),

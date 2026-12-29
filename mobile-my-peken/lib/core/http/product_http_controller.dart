@@ -16,7 +16,7 @@ class ProductHttpController {
     String brand = 'Peken Bali',
     String sku = 'MPK-001',
     int weightGram = 250,
-    String thumbnail = 'assets/images/products/1g.png',
+    String thumbnail = '',
     String storeName = 'Peken Bali Official Store',
     String hook = 'Produk Unggulan MyPeken',
     bool isHidden = false,

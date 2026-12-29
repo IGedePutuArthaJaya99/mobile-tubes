@@ -273,8 +273,10 @@ void main() {
                 'id': 'u1',
                 'username': 'Artha',
                 'usernameLower': 'artha',
+                'email': 'artha@mail.com',
                 'phone': '081234567890',
-                'password': 'secret',
+                'photoUrl': '',
+                'provider': 'password',
                 'isSeller': 'true',
                 'status': 'active',
                 'createdAt': '2026-12-26',
@@ -295,13 +297,14 @@ void main() {
       await http.runWithClient(() async {
         await AccountHttpController.createAccount(
           username: ' Artha ',
+          email: ' Artha@Mail.com ',
           phone: '081234567890',
-          password: 'secret',
         );
 
         final accounts = await AccountHttpController.getAccounts();
         expect(accounts, hasLength(1));
         expect(accounts.first.id, 'u1');
+        expect(accounts.first.email, 'artha@mail.com');
         expect(accounts.first.usernameLower, 'artha');
         expect(accounts.first.isSeller, isTrue);
 
@@ -326,10 +329,13 @@ void main() {
       );
       final createdBody = jsonDecode(requests[0].body) as Map<String, dynamic>;
       expect(createdBody['usernameLower'], 'artha');
+      expect(createdBody['email'], 'artha@mail.com');
+      expect(createdBody.containsKey('password'), isFalse);
       final updatedBody = jsonDecode(requests[3].body) as Map<String, dynamic>;
       expect(updatedBody['id'], 'u1');
       expect(updatedBody['phone'], '089876543210');
       expect(updatedBody['usernameLower'], 'artha');
+      expect(updatedBody.containsKey('password'), isFalse);
     });
 
     test('throws Exception on non-success status codes', () async {
@@ -338,8 +344,8 @@ void main() {
         await expectLater(
           AccountHttpController.createAccount(
             username: 'budi',
+            email: 'budi@mail.com',
             phone: '0812',
-            password: 'pw',
           ),
           throwsException,
         );
@@ -349,8 +355,8 @@ void main() {
             const UserAccount(
               id: 'u1',
               username: 'budi',
+              email: 'budi@mail.com',
               phone: '0812',
-              password: 'pw',
             ),
           ),
           throwsException,
