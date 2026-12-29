@@ -1,12 +1,14 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-int _parseInt(dynamic value, [int fallback = 0]) {
+int _parseInt(dynamic value, {int fallback = 0}) {
+  if (value is int) return value;
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? fallback;
 }
 
-double _parseDouble(dynamic value, [double fallback = 0]) {
+double _parseDouble(dynamic value, {double fallback = 0}) {
+  if (value is double) return value;
   if (value is num) return value.toDouble();
   return double.tryParse(value?.toString() ?? '') ?? fallback;
 }
@@ -72,7 +74,7 @@ class ProductReview {
     return ProductReview(
       reviewerName: (map['reviewerName'] ?? '').toString(),
       reviewerEmail: (map['reviewerEmail'] ?? '').toString(),
-      rating: _parseInt(map['rating'], 5),
+      rating: _parseInt(map['rating'], fallback: 5),
       comment: (map['comment'] ?? '').toString(),
       date: (map['date'] ?? '').toString(),
       variantName: vName.isNotEmpty ? vName : null,
@@ -95,7 +97,7 @@ class Product {
     this.brand = 'Peken Bali',
     this.sku = 'MPK-001',
     this.weightGram = 250,
-    this.thumbnail = 'assets/images/products/1g.png',
+    this.thumbnail = '',
     this.thumbnailBytes,
     this.images = const [],
     this.storeName = 'Peken Bali Official Store',
@@ -115,7 +117,11 @@ class Product {
   final List<ProductReview> reviews;
   final bool isHidden;
 
-  List<String> get gallery => images.isNotEmpty ? images : [thumbnail];
+  List<String> get gallery {
+    if (images.isNotEmpty) return images;
+    if (thumbnail.isNotEmpty) return [thumbnail];
+    return const [''];
+  }
 
   double get averageRating {
     if (reviews.isEmpty) return rating;
@@ -188,15 +194,19 @@ class Product {
         decoded = base64Decode(b64);
       } catch (_) {}
     }
-    final rawImages = (map['images'] as List?)?.map((e) => e.toString()).toList() ?? const [];
+    final rawImages = (map['images'] as List?)
+            ?.map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList() ??
+        const [];
     final rawVariants = (map['variants'] as List?)
-            ?.whereType<Map<String, dynamic>>()
-            .map(ProductVariant.fromMap)
+            ?.whereType<Map>()
+            .map((e) => ProductVariant.fromMap(Map<String, dynamic>.from(e)))
             .toList() ??
         const [];
     final rawReviews = (map['reviews'] as List?)
-            ?.whereType<Map<String, dynamic>>()
-            .map(ProductReview.fromMap)
+            ?.whereType<Map>()
+            .map((e) => ProductReview.fromMap(Map<String, dynamic>.from(e)))
             .toList() ??
         const [];
 
@@ -206,12 +216,12 @@ class Product {
       description: (map['description'] ?? '').toString(),
       category: (map['category'] ?? 'groceries').toString(),
       price: _parseInt(map['price']),
-      rating: _parseDouble(map['rating'], 4.8),
+      rating: _parseDouble(map['rating'], fallback: 4.8),
       stock: _parseInt(map['stock']),
       brand: (map['brand'] ?? 'Peken Bali').toString(),
       sku: (map['sku'] ?? 'MPK-001').toString(),
-      weightGram: _parseInt(map['weightGram'], 250),
-      thumbnail: (map['thumbnail'] ?? 'assets/images/products/1g.png').toString(),
+      weightGram: _parseInt(map['weightGram'], fallback: 250),
+      thumbnail: (map['thumbnail'] ?? '').toString(),
       thumbnailBytes: decoded,
       images: rawImages,
       storeName: (map['storeName'] ?? 'Peken Bali Official Store').toString(),

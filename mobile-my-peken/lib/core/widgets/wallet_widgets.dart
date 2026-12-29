@@ -129,7 +129,7 @@ class WithdrawHistoryCard extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    '${item.namaBank} · ${item.nomorRekening} · ${item.tanggal}',
+                    '${item.namaBank} | ${item.nomorRekening} | ${item.tanggal}',
                     style: const TextStyle(fontSize: 11, color: AppColors.gray),
                   ),
                   if (item.alasan != null)
@@ -240,8 +240,8 @@ class _WithdrawSheetBodyState extends State<_WithdrawSheetBody> {
       children: [
         Text(widget.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
         Text(
-          'Saldo: ${formatRupiah(widget.balance)} · Min: ${formatRupiah(widget.minAmount)}'
-          '${widget.maxAmount != null ? ' · Maks: ${formatRupiah(widget.maxAmount!)}' : ''}',
+          'Saldo: ${formatRupiah(widget.balance)} | Min: ${formatRupiah(widget.minAmount)}'
+          '${widget.maxAmount != null ? ' | Maks: ${formatRupiah(widget.maxAmount!)}' : ''}',
           style: const TextStyle(fontSize: 12, color: AppColors.gray),
         ),
         const SizedBox(height: 12),

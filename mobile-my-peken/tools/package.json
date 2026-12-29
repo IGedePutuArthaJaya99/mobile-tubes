@@ -1,0 +1,12 @@
+{
+  "name": "mypeken-migration-tools",
+  "private": true,
+  "description": "Script migrasi akun uji lama ke Firebase Auth",
+  "scripts": {
+    "migrate:dry": "node migrate_users.js --dry-run",
+    "migrate": "node migrate_users.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

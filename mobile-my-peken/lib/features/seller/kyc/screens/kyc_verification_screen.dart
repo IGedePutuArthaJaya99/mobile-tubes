@@ -173,7 +173,7 @@ class _KycVerificationScreenState extends State<KycVerificationScreen> {
         AppColors.pendingText,
         Icons.hourglass_top_rounded,
         'Menunggu Persetujuan Admin',
-        'Halo ${kyc.namaPemilik}, data KYC toko ${kyc.namaToko} sedang diperiksa Tim Admin MyPeken (maks. 1×24 jam kerja).',
+        'Halo ${kyc.namaPemilik}, data KYC toko ${kyc.namaToko} sedang diperiksa Tim Admin MyPeken (maks. 1x24 jam kerja).',
       ),
     };
 

@@ -9,7 +9,7 @@ class ProductThumb extends StatelessWidget {
     this.memoryBytes,
     this.width,
     this.height,
-    this.fit = BoxFit.contain,
+    this.fit = BoxFit.cover,
     this.borderRadius = 8,
   });
 
@@ -44,9 +44,19 @@ class ProductThumb extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
+        loadingBuilder: (_, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Container(
+            width: width,
+            height: height,
+            color: AppColors.offWhite,
+            alignment: Alignment.center,
+            child: const CircularProgressIndicator(strokeWidth: 2),
+          );
+        },
         errorBuilder: (_, _, _) => fallback,
       );
-    } else {
+    } else if (path.isNotEmpty) {
       img = Image.asset(
         path,
         width: width,
@@ -54,6 +64,8 @@ class ProductThumb extends StatelessWidget {
         fit: fit,
         errorBuilder: (_, _, _) => fallback,
       );
+    } else {
+      img = fallback;
     }
 
     return ClipRRect(borderRadius: BorderRadius.circular(borderRadius), child: img);

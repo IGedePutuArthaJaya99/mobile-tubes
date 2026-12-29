@@ -127,7 +127,7 @@ class ImageUploadBox extends StatelessWidget {
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                   const Text(
-                    'JPG / PNG · Maks. 10MB',
+                    'JPG / PNG, Maks. 10MB',
                     style: TextStyle(fontSize: 10, color: AppColors.gray),
                   ),
                 ],

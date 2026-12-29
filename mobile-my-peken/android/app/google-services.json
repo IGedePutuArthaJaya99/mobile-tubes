@@ -12,7 +12,12 @@
           "package_name": "com.example.admin_my_peken"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "998674880606-d57hrfblt062d2aetdll9dv1a9ju1sm9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDtvDbMFfwotkfK7GVmw9861gItJ7daEbM"
@@ -20,7 +25,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "998674880606-d57hrfblt062d2aetdll9dv1a9ju1sm9.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "998674880606-2pdepg54tg2cbpja7j6addou0qqt8nmq.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.mypeken.mobileMyPeken"
+              }
+            }
+          ]
         }
       }
     },
@@ -31,7 +48,20 @@
           "package_name": "com.mypeken.mobile_my_peken"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "998674880606-i3iifbkfiqvrbkr1noirsj2dhuq12nj8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mypeken.mobile_my_peken",
+            "certificate_hash": "38dd45ccb8999d131e50c745467c8a0871883799"
+          }
+        },
+        {
+          "client_id": "998674880606-d57hrfblt062d2aetdll9dv1a9ju1sm9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDtvDbMFfwotkfK7GVmw9861gItJ7daEbM"
@@ -39,7 +69,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "998674880606-d57hrfblt062d2aetdll9dv1a9ju1sm9.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "998674880606-2pdepg54tg2cbpja7j6addou0qqt8nmq.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.mypeken.mobileMyPeken"
+              }
+            }
+          ]
         }
       }
     }
