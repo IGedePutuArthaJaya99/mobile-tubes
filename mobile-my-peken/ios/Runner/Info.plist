@@ -30,6 +30,8 @@
 	<string>MyPeken memerlukan akses kamera untuk mengambil foto KYC dan produk toko.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>MyPeken memerlukan akses galeri untuk mengunggah foto KYC dan produk toko.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>MyPeken memerlukan akses lokasi untuk menentukan titik alamat pengiriman di peta.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

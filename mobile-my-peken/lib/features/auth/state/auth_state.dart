@@ -1,16 +1,22 @@
 import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import '../../../core/services/auth_firestore_service.dart';
-import '../../../core/utils/formatters.dart';
 import '../models/user_account.dart';
 
 class AuthState extends ChangeNotifier {
-  final _service = AuthFirestoreService();
-  final List<UserAccount> _accounts = [];
+  AuthState() {
+    if (_service.isReady) _startAuthStream();
+  }
 
+  final _service = AuthFirestoreService();
+
+  StreamSubscription<User?>? _authSub;
   StreamSubscription<UserAccount?>? _userSub;
   StreamSubscription<Map<String, dynamic>?>? _storeSub;
+  String? _boundUid;
   VoidCallback? onLoggedOut;
+  ValueChanged<String>? onLoggedIn;
 
   UserAccount? currentUser;
   bool isSellerMode = false;
@@ -24,73 +30,84 @@ class AuthState extends ChangeNotifier {
   String get userId => currentUser?.id ?? '';
   String get userName => currentUser?.username ?? 'Tamu MyPeken';
   String get userPhone => currentUser?.phone ?? '';
+  String get userEmail => currentUser?.email ?? '';
   bool get isSeller => currentUser?.isSeller ?? false;
   String get roleLabel => currentUser?.roleLabel ?? 'Pembeli';
-  List<UserAccount> get registeredAccounts => List.unmodifiable(_accounts);
 
-  String? register({
-    required String username,
-    required String phone,
-    required String password,
-  }) {
-    final cleanUser = username.trim();
-    final cleanPhone = phone.trim();
-    final userExists = _accounts.any(
-      (a) => a.username.toLowerCase() == cleanUser.toLowerCase(),
+  void _startAuthStream() {
+    _authSub = _service.authStateChanges().listen(
+      _onAuthUserChanged,
+      onError: (_) {},
     );
-    if (userExists) return 'Username sudah terdaftar. Gunakan username lain.';
-
-    final phoneExists = _accounts.any((a) => a.phone == cleanPhone);
-    if (phoneExists) return 'Nomor telepon sudah terdaftar.';
-
-    _accounts.add(
-      UserAccount(
-        id: 'usr-${DateTime.now().millisecondsSinceEpoch}',
-        username: cleanUser,
-        phone: cleanPhone,
-        password: password,
-        isSeller: false,
-        status: 'active',
-        createdAt: formatTodayDate(),
-      ),
-    );
-    notifyListeners();
-    return null;
   }
 
-  Future<String?> registerAsync({
-    required String username,
-    required String phone,
-    required String password,
-  }) async {
-    if (_service.isReady) {
-      return _service.register(username: username, phone: phone, password: password);
+  Future<void> _onAuthUserChanged(User? firebaseUser) async {
+    if (firebaseUser == null) {
+      _boundUid = null;
+      _cancelListeners();
+      if (currentUser != null) {
+        currentUser = null;
+        isSellerMode = false;
+        storeSuspended = false;
+        storeSuspendUntil = '';
+        storeSuspendReason = '';
+        onLoggedOut?.call();
+        notifyListeners();
+      }
+      return;
     }
-    return register(username: username, phone: phone, password: password);
-  }
+    if (_boundUid == firebaseUser.uid && currentUser != null) return;
 
-  String? login({required String username, required String password}) {
-    final cleanUser = username.trim();
-    final idx = _accounts.indexWhere(
-      (a) => a.username.toLowerCase() == cleanUser.toLowerCase(),
-    );
-    if (idx < 0) return 'Username belum terdaftar. Silakan daftar terlebih dahulu.';
+    UserAccount account;
+    try {
+      account = await _service.ensureProfile(firebaseUser);
+    } catch (_) {
+      return;
+    }
+    if (_service.currentAuthUser?.uid != firebaseUser.uid) return;
 
-    final account = _accounts[idx];
-    if (account.password != password) return 'Username atau password salah.';
     if (account.isSuspended) {
+      final dur = account.suspendUntil.isNotEmpty ? ' (${account.suspendUntil})' : '';
       final reason = account.suspendReason.isNotEmpty
           ? account.suspendReason
           : 'Hubungi Admin MyPeken.';
-      return 'Akun disuspend: $reason';
+      lastKickMessage = 'Akun disuspend$dur: $reason';
+      await _service.signOut();
+      return;
     }
 
     currentUser = account;
     isSellerMode = false;
     lastKickMessage = '';
+    _applyStoreData(await _service.getStore(account.id));
+    _bindRealtime(account.id);
+    onLoggedIn?.call(account.id);
     notifyListeners();
-    return null;
   }
+
+  Future<String?> registerAsync({
+    required String username,
+    required String phone,
+    required String email,
+    required String password,
+  }) => _service.register(
+    username: username,
+    phone: phone,
+    email: email,
+    password: password,
+  );
+
+  Future<String?> loginAsync({required String email, required String password}) =>
+      _service.login(email: email, password: password);
+
+  Future<GoogleSignInResult> signInWithGoogleAsync() => _service.signInWithGoogle();
+
+  Future<String?> linkGoogleAsync() => _service.linkGoogle();
+
+  Future<String?> linkEmailPasswordAsync({
+    required String email,
+    required String password,
+  }) => _service.linkEmailPassword(email: email, password: password);
 
   void _applyStoreData(Map<String, dynamic>? data) {
     final suspended = data != null && data['status'] == 'suspended';
@@ -100,27 +117,10 @@ class AuthState extends ChangeNotifier {
     if (suspended && isSellerMode) isSellerMode = false;
   }
 
-  Future<String?> loginAsync({required String username, required String password}) async {
-    if (!_service.isReady) {
-      return login(username: username, password: password);
-    }
-    final res = await _service.login(username: username, password: password);
-    if (res.error != null || res.user == null) return res.error ?? 'Gagal masuk.';
-    currentUser = res.user;
-    isSellerMode = false;
-    lastKickMessage = '';
-    if (res.user!.isSeller) {
-      _applyStoreData(await _service.getStore(res.user!.id));
-    } else {
-      _applyStoreData(null);
-    }
-    _bindRealtime(res.user!.id);
-    notifyListeners();
-    return null;
-  }
-
   void _bindRealtime(String uid) {
+    if (_boundUid == uid) return;
     _cancelListeners();
+    _boundUid = uid;
     _userSub = _service.watchUser(uid).listen(
       (user) {
         if (user == null) {
@@ -130,7 +130,9 @@ class AuthState extends ChangeNotifier {
         }
         if (user.isSuspended) {
           final dur = user.suspendUntil.isNotEmpty ? ' (${user.suspendUntil})' : '';
-          final reason = user.suspendReason.isNotEmpty ? user.suspendReason : 'Hubungi Admin.';
+          final reason = user.suspendReason.isNotEmpty
+              ? user.suspendReason
+              : 'Hubungi Admin.';
           lastKickMessage = 'Akun disuspend$dur: $reason';
           logout();
           return;
@@ -167,14 +169,12 @@ class AuthState extends ChangeNotifier {
   void promoteToSeller() {
     final user = currentUser;
     if (user == null || user.isSeller) return;
-    final updated = user.copyWith(isSeller: true);
-    currentUser = updated;
-    final idx = _accounts.indexWhere((a) => a.id == user.id);
-    if (idx >= 0) _accounts[idx] = updated;
+    currentUser = user.copyWith(isSeller: true);
     notifyListeners();
   }
 
-  void logout() {
+  Future<void> logout() async {
+    _boundUid = null;
     _cancelListeners();
     currentUser = null;
     isSellerMode = false;
@@ -183,6 +183,7 @@ class AuthState extends ChangeNotifier {
     storeSuspendReason = '';
     onLoggedOut?.call();
     notifyListeners();
+    await _service.signOut();
   }
 
   void setSellerMode(bool value) {
@@ -198,6 +199,7 @@ class AuthState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _authSub?.cancel();
     _cancelListeners();
     super.dispose();
   }

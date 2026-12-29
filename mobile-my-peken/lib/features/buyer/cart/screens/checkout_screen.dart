@@ -4,6 +4,8 @@ import '../../../../core/services/order_firestore_service.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/common_widgets.dart';
+import '../../address/screens/address_list_screen.dart';
+import '../../address/widgets/address_card.dart';
 import '../data/checkout_options.dart';
 import '../widgets/cart_item_tile.dart';
 
@@ -21,8 +23,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   int get _shippingCost => kCouriers.firstWhere((c) => c.id == _courierId).cost;
 
+  void _openAddresses() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AddressListScreen()),
+    );
+  }
+
   Future<void> _handlePay(AppControllers app, int serviceFee, int grandTotal) async {
     if (_paying) return;
+    final address = app.address.activeAddress;
+    if (address == null) {
+      ScaffoldMessenger.of(context)
+        ..clearSnackBars()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Pilih atau tambahkan alamat pengiriman terlebih dahulu.'),
+            backgroundColor: AppColors.highlight,
+          ),
+        );
+      return;
+    }
+
     final courierLabel = kCouriers.firstWhere((c) => c.id == _courierId).label;
     final payLabel = kPayments.firstWhere((p) => p.id == _paymentId).label;
 
@@ -37,7 +59,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       grandTotal: grandTotal,
       courier: courierLabel,
       payment: payLabel,
-      location: app.auth.selectedLocation,
+      location:
+          '${address.label} - ${address.recipientName} (${address.phone}), ${address.formattedAddress}',
+      shippingAddress: address,
     );
     if (!mounted) return;
     setState(() => _paying = false);
@@ -83,6 +107,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
     }
 
+    final activeAddress = app.address.activeAddress;
     final serviceFee = (app.cart.totalPrice * 0.01).round();
     final grandTotal = app.cart.totalPrice + _shippingCost + serviceFee;
 
@@ -95,25 +120,82 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                Row(
                   children: [
-                    Icon(Icons.location_on_outlined, size: 16, color: AppColors.brand),
-                    SizedBox(width: 6),
-                    Text(
+                    const Icon(Icons.location_on_outlined, size: 16, color: AppColors.brand),
+                    const SizedBox(width: 6),
+                    const Text(
                       'ALAMAT PENGIRIMAN',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.gray),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.gray,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: _openAddresses,
+                      style: TextButton.styleFrom(
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        minimumSize: Size.zero,
+                      ),
+                      child: Text(
+                        activeAddress == null ? 'Pilih' : 'Ubah',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.brand,
+                        ),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  'Rumah · ${app.auth.userName}',
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-                ),
-                Text(
-                  'Jl. Raya Puputan No. 14, ${app.auth.selectedLocation}',
-                  style: const TextStyle(fontSize: 12, color: AppColors.gray),
-                ),
+                if (activeAddress == null) ...[
+                  const Text(
+                    'Belum ada alamat pengiriman.',
+                    style: TextStyle(fontSize: 13, color: AppColors.gray),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _openAddresses,
+                      icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+                      label: const Text('Pilih / Tambah Alamat'),
+                    ),
+                  ),
+                ] else ...[
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          activeAddress.shortLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+                        ),
+                      ),
+                      if (activeAddress.isPrimary) ...[
+                        const SizedBox(width: 8),
+                        const AddressPrimaryBadge(),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    activeAddress.phone,
+                    style: const TextStyle(fontSize: 12, color: AppColors.black),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    activeAddress.formattedAddress,
+                    style: const TextStyle(fontSize: 12, color: AppColors.gray),
+                  ),
+                  const SizedBox(height: 8),
+                  AddressPinpointStatus(hasPinpoint: activeAddress.hasPinpoint),
+                ],
               ],
             ),
           ),

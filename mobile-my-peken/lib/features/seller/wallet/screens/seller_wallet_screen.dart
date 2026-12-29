@@ -50,7 +50,7 @@ class SellerWalletScreen extends StatelessWidget {
         WalletHeaderCard(
           title: 'Saldo Toko Kamu',
           balance: wallet.sellerBalance,
-          subtitle: '${app.kyc.storeName} · ${app.kyc.bankName}',
+          subtitle: '${app.kyc.storeName} - ${app.kyc.bankName}',
           buttonLabel: 'Tarik Dana',
           onPressed: () => showWithdrawSheet(
             context: context,

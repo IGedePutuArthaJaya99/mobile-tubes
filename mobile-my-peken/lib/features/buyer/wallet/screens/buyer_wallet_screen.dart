@@ -70,7 +70,7 @@ class BuyerWalletScreen extends StatelessWidget {
                         ],
                       ),
                       Text(
-                        '${r.tanggal} · ${r.alasan}',
+                        '${r.tanggal} - ${r.alasan}',
                         style: const TextStyle(fontSize: 11, color: AppColors.gray),
                       ),
                       const SizedBox(height: 6),

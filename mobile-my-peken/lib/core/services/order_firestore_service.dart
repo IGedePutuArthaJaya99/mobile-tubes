@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
+import '../../features/buyer/address/models/user_address.dart';
 import '../../features/buyer/cart/models/cart_item.dart';
 import '../utils/formatters.dart';
 
@@ -20,6 +21,7 @@ class OrderFirestoreService {
     required String courier,
     required String payment,
     required String location,
+    UserAddress? shippingAddress,
   }) async {
     if (!isReady) return null;
     try {
@@ -46,6 +48,7 @@ class OrderFirestoreService {
         'courier': courier,
         'payment': payment,
         'location': location,
+        if (shippingAddress != null) 'shippingAddress': shippingAddress.toMap(),
         'status': 'dibayar_escrow',
         'createdAt': formatNowStamp(),
       });

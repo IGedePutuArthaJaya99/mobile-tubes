@@ -70,7 +70,7 @@ class CartItemTile extends StatelessWidget {
                   )
                 else
                   Text(
-                    '${item.qty}x · ${formatRupiah(item.subtotal)}',
+                    '${item.qty}x - ${formatRupiah(item.subtotal)}',
                     style: const TextStyle(fontSize: 12, color: AppColors.gray),
                   ),
               ],
