@@ -31,12 +31,17 @@ class ProductVariant {
     'priceDelta': priceDelta,
   };
 
+  Map<String, dynamic> toJson() => toMap();
+
   factory ProductVariant.fromMap(Map<String, dynamic> map) => ProductVariant(
     id: (map['id'] ?? '').toString(),
     name: (map['name'] ?? '').toString(),
     stock: _parseInt(map['stock']),
     priceDelta: _parseInt(map['priceDelta']),
   );
+
+  factory ProductVariant.fromJson(Map<String, dynamic> json) =>
+      ProductVariant.fromMap(json);
 }
 
 class ProductReview {
@@ -62,6 +67,8 @@ class ProductReview {
     'variantName': variantName ?? '',
   };
 
+  Map<String, dynamic> toJson() => toMap();
+
   factory ProductReview.fromMap(Map<String, dynamic> map) {
     final vName = (map['variantName'] ?? '').toString();
     return ProductReview(
@@ -73,6 +80,9 @@ class ProductReview {
       variantName: vName.isNotEmpty ? vName : null,
     );
   }
+
+  factory ProductReview.fromJson(Map<String, dynamic> json) =>
+      ProductReview.fromMap(json);
 }
 
 class Product {
@@ -174,6 +184,8 @@ class Product {
     'isHidden': isHidden,
   };
 
+  Map<String, dynamic> toJson() => {'id': id, ...toMap()};
+
   factory Product.fromMap(Map<String, dynamic> map, {String id = ''}) {
     Uint8List? decoded;
     final b64 = (map['thumbnailBase64'] ?? '').toString();
@@ -217,7 +229,9 @@ class Product {
       sellQuantity: _parseInt(map['sellQuantity']),
       variants: rawVariants,
       reviews: rawReviews,
-      isHidden: map['isHidden'] == true,
+      isHidden: map['isHidden'] == true || map['isHidden'] == 'true',
     );
   }
+
+  factory Product.fromJson(Map<String, dynamic> json) => Product.fromMap(json);
 }

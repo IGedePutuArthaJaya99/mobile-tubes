@@ -9,6 +9,18 @@ class ChatMessage {
   final String id, text, time;
   final bool isSeller;
 
+  ChatMessage copyWith({
+    String? id,
+    String? text,
+    bool? isSeller,
+    String? time,
+  }) => ChatMessage(
+    id: id ?? this.id,
+    text: text ?? this.text,
+    isSeller: isSeller ?? this.isSeller,
+    time: time ?? this.time,
+  );
+
   Map<String, dynamic> toMap() => {
     'id': id,
     'text': text,
@@ -16,12 +28,17 @@ class ChatMessage {
     'time': time,
   };
 
+  Map<String, dynamic> toJson() => toMap();
+
   factory ChatMessage.fromMap(Map<String, dynamic> map) => ChatMessage(
     id: (map['id'] ?? '').toString(),
     text: (map['text'] ?? '').toString(),
-    isSeller: map['isSeller'] == true,
+    isSeller: map['isSeller'] == true || map['isSeller'] == 'true',
     time: (map['time'] ?? '').toString(),
   );
+
+  factory ChatMessage.fromJson(Map<String, dynamic> json) =>
+      ChatMessage.fromMap(json);
 }
 
 class ChatThread {
@@ -37,10 +54,14 @@ class ChatThread {
 
   String get lastMessage => messages.isEmpty ? '' : messages.last.text;
 
-  ChatThread copyWith({List<ChatMessage>? messages}) => ChatThread(
+  ChatThread copyWith({
+    String? name,
+    String? avatar,
+    List<ChatMessage>? messages,
+  }) => ChatThread(
     id: id,
-    name: name,
-    avatar: avatar,
+    name: name ?? this.name,
+    avatar: avatar ?? this.avatar,
     messages: messages ?? this.messages,
   );
 
@@ -50,10 +71,12 @@ class ChatThread {
     'messages': messages.map((m) => m.toMap()).toList(),
   };
 
+  Map<String, dynamic> toJson() => {'id': id, ...toMap()};
+
   factory ChatThread.fromMap(Map<String, dynamic> map, {String id = ''}) {
     final rawMsgs = (map['messages'] as List?)
-            ?.whereType<Map<String, dynamic>>()
-            .map(ChatMessage.fromMap)
+            ?.whereType<Map>()
+            .map((e) => ChatMessage.fromMap(Map<String, dynamic>.from(e)))
             .toList() ??
         const [];
     return ChatThread(
@@ -63,4 +86,7 @@ class ChatThread {
       messages: rawMsgs,
     );
   }
+
+  factory ChatThread.fromJson(Map<String, dynamic> json) =>
+      ChatThread.fromMap(json);
 }

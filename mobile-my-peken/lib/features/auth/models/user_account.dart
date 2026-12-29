@@ -18,7 +18,7 @@ class UserAccount {
   final bool isSeller;
   final String status, suspendType, suspendUntil, suspendReason, createdAt;
 
-  String get usernameLower => username.toLowerCase();
+  String get usernameLower => username.trim().toLowerCase();
   bool get isGoogleAccount => provider == 'google';
   String get roleLabel => isSeller ? 'Pembeli & Penjual' : 'Pembeli';
   bool get isSuspended => status == 'suspended';
@@ -64,6 +64,12 @@ class UserAccount {
     'createdAt': createdAt,
   };
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    ...toMap(),
+    'usernameLower': usernameLower,
+  };
+
   factory UserAccount.fromMap(Map<String, dynamic> map, {String id = ''}) => UserAccount(
     id: id.isNotEmpty ? id : (map['id'] ?? '').toString(),
     username: (map['username'] ?? '').toString(),
@@ -71,11 +77,14 @@ class UserAccount {
     phone: (map['phone'] ?? '').toString(),
     photoUrl: (map['photoUrl'] ?? '').toString(),
     provider: (map['provider'] ?? 'password').toString(),
-    isSeller: map['isSeller'] == true,
+    isSeller: map['isSeller'] == true || map['isSeller'] == 'true',
     status: (map['status'] ?? 'active').toString(),
     suspendType: (map['suspendType'] ?? '').toString(),
     suspendUntil: (map['suspendUntil'] ?? '').toString(),
     suspendReason: (map['suspendReason'] ?? '').toString(),
     createdAt: (map['createdAt'] ?? '').toString(),
   );
+
+  factory UserAccount.fromJson(Map<String, dynamic> json) =>
+      UserAccount.fromMap(json);
 }

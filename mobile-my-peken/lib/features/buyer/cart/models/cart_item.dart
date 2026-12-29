@@ -1,6 +1,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+int _parseInt(dynamic value, [int fallback = 0]) {
+  if (value is num) return value.toInt();
+  return int.tryParse(value?.toString() ?? '') ?? fallback;
+}
+
 class CartItem {
   const CartItem({
     required this.key,
@@ -10,19 +15,24 @@ class CartItem {
     required this.unitPrice,
     required this.qty,
     required this.storeName,
+    this.id,
+    this.userId,
     this.thumbnailBytes,
     this.variantName,
     this.note,
   });
 
   final String key, productId, title, thumbnail, storeName;
+  final String? id, userId;
   final Uint8List? thumbnailBytes;
   final int unitPrice, qty;
   final String? variantName, note;
 
   int get subtotal => unitPrice * qty;
 
-  CartItem copyWith({int? qty, String? note}) => CartItem(
+  CartItem copyWith({String? id, String? userId, int? qty, String? note}) => CartItem(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
     key: key,
     productId: productId,
     title: title,
@@ -48,6 +58,12 @@ class CartItem {
     'note': note ?? '',
   };
 
+  Map<String, dynamic> toJson() => {
+    if (id != null && id!.isNotEmpty) 'id': id,
+    if (userId != null && userId!.isNotEmpty) 'userId': userId,
+    ...toMap(),
+  };
+
   factory CartItem.fromMap(Map<String, dynamic> map) {
     Uint8List? decoded;
     final b64 = (map['thumbnailBase64'] ?? '').toString();
@@ -64,11 +80,24 @@ class CartItem {
       title: (map['title'] ?? '').toString(),
       thumbnail: (map['thumbnail'] ?? '').toString(),
       thumbnailBytes: decoded,
-      unitPrice: (map['unitPrice'] as num?)?.toInt() ?? 0,
-      qty: (map['qty'] as num?)?.toInt() ?? 1,
+      unitPrice: _parseInt(map['unitPrice']),
+      qty: _parseInt(map['qty'], 1),
       storeName: (map['storeName'] ?? '').toString(),
       variantName: vName.isNotEmpty ? vName : null,
       note: itemNote.isNotEmpty ? itemNote : null,
+    );
+  }
+
+  factory CartItem.fromJson(Map<String, dynamic> json) {
+    final base = CartItem.fromMap({
+      ...json,
+      'key': (json['key'] ?? json['id'] ?? '').toString(),
+    });
+    final rawId = (json['id'] ?? '').toString();
+    final rawUserId = (json['userId'] ?? '').toString();
+    return base.copyWith(
+      id: rawId.isNotEmpty ? rawId : null,
+      userId: rawUserId.isNotEmpty ? rawUserId : null,
     );
   }
 }
