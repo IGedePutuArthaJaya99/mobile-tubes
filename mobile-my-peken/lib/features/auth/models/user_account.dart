@@ -16,10 +16,14 @@ class UserAccount {
   final bool isSeller;
   final String status, suspendType, suspendUntil, suspendReason, createdAt;
 
+  String get usernameLower => username.trim().toLowerCase();
   String get roleLabel => isSeller ? 'Pembeli & Penjual' : 'Pembeli';
   bool get isSuspended => status == 'suspended';
 
   UserAccount copyWith({
+    String? username,
+    String? phone,
+    String? password,
     bool? isSeller,
     String? status,
     String? suspendType,
@@ -27,9 +31,9 @@ class UserAccount {
     String? suspendReason,
   }) => UserAccount(
     id: id,
-    username: username,
-    phone: phone,
-    password: password,
+    username: username ?? this.username,
+    phone: phone ?? this.phone,
+    password: password ?? this.password,
     isSeller: isSeller ?? this.isSeller,
     status: status ?? this.status,
     suspendType: suspendType ?? this.suspendType,
@@ -50,16 +54,25 @@ class UserAccount {
     'createdAt': createdAt,
   };
 
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    ...toMap(),
+    'usernameLower': usernameLower,
+  };
+
   factory UserAccount.fromMap(Map<String, dynamic> map, {String id = ''}) => UserAccount(
     id: id.isNotEmpty ? id : (map['id'] ?? '').toString(),
     username: (map['username'] ?? '').toString(),
     phone: (map['phone'] ?? '').toString(),
     password: (map['password'] ?? '').toString(),
-    isSeller: map['isSeller'] == true,
+    isSeller: map['isSeller'] == true || map['isSeller'] == 'true',
     status: (map['status'] ?? 'active').toString(),
     suspendType: (map['suspendType'] ?? '').toString(),
     suspendUntil: (map['suspendUntil'] ?? '').toString(),
     suspendReason: (map['suspendReason'] ?? '').toString(),
     createdAt: (map['createdAt'] ?? '').toString(),
   );
+
+  factory UserAccount.fromJson(Map<String, dynamic> json) =>
+      UserAccount.fromMap(json);
 }

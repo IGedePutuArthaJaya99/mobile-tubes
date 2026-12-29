@@ -40,25 +40,35 @@ class KycSubmission {
     String? id,
     String? userId,
     String? ownerUsername,
+    String? namaToko,
+    String? nomorTelepon,
+    String? deskripsiToko,
+    String? nik,
+    String? bank,
+    String? nomorRekening,
+    String? namaPemilik,
+    String? kabupaten,
+    String? alamatLengkap,
+    String? provinsi,
     KycStatus? status,
     String? rejectionReason,
   }) => KycSubmission(
     id: id ?? this.id,
     userId: userId ?? this.userId,
     ownerUsername: ownerUsername ?? this.ownerUsername,
-    namaToko: namaToko,
-    nomorTelepon: nomorTelepon,
-    deskripsiToko: deskripsiToko,
-    nik: nik,
-    bank: bank,
-    nomorRekening: nomorRekening,
-    namaPemilik: namaPemilik,
-    kabupaten: kabupaten,
-    alamatLengkap: alamatLengkap,
+    namaToko: namaToko ?? this.namaToko,
+    nomorTelepon: nomorTelepon ?? this.nomorTelepon,
+    deskripsiToko: deskripsiToko ?? this.deskripsiToko,
+    nik: nik ?? this.nik,
+    bank: bank ?? this.bank,
+    nomorRekening: nomorRekening ?? this.nomorRekening,
+    namaPemilik: namaPemilik ?? this.namaPemilik,
+    kabupaten: kabupaten ?? this.kabupaten,
+    alamatLengkap: alamatLengkap ?? this.alamatLengkap,
     logoImage: logoImage,
     ktpImage: ktpImage,
     selfieImage: selfieImage,
-    provinsi: provinsi,
+    provinsi: provinsi ?? this.provinsi,
     status: status ?? this.status,
     rejectionReason: rejectionReason ?? this.rejectionReason,
     createdAt: createdAt,
@@ -84,6 +94,8 @@ class KycSubmission {
     'rejectionReason': rejectionReason,
     'createdAt': createdAt,
   };
+
+  Map<String, dynamic> toJson() => {'id': id, ...toMap()};
 
   factory KycSubmission.fromMap(Map<String, dynamic> map, {String id = ''}) {
     final statusName = (map['status'] ?? 'pending').toString();
@@ -116,4 +128,7 @@ class KycSubmission {
       createdAt: (map['createdAt'] ?? '').toString(),
     );
   }
+
+  factory KycSubmission.fromJson(Map<String, dynamic> json) =>
+      KycSubmission.fromMap(json);
 }

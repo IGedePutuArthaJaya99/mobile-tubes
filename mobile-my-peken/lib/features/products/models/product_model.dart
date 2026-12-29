@@ -1,6 +1,16 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+int _parseInt(dynamic value, [int fallback = 0]) {
+  if (value is num) return value.toInt();
+  return int.tryParse(value?.toString() ?? '') ?? fallback;
+}
+
+double _parseDouble(dynamic value, [double fallback = 0]) {
+  if (value is num) return value.toDouble();
+  return double.tryParse(value?.toString() ?? '') ?? fallback;
+}
+
 class ProductVariant {
   const ProductVariant({
     required this.id,
@@ -19,12 +29,17 @@ class ProductVariant {
     'priceDelta': priceDelta,
   };
 
+  Map<String, dynamic> toJson() => toMap();
+
   factory ProductVariant.fromMap(Map<String, dynamic> map) => ProductVariant(
     id: (map['id'] ?? '').toString(),
     name: (map['name'] ?? '').toString(),
-    stock: (map['stock'] as num?)?.toInt() ?? 0,
-    priceDelta: (map['priceDelta'] as num?)?.toInt() ?? 0,
+    stock: _parseInt(map['stock']),
+    priceDelta: _parseInt(map['priceDelta']),
   );
+
+  factory ProductVariant.fromJson(Map<String, dynamic> json) =>
+      ProductVariant.fromMap(json);
 }
 
 class ProductReview {
@@ -50,17 +65,22 @@ class ProductReview {
     'variantName': variantName ?? '',
   };
 
+  Map<String, dynamic> toJson() => toMap();
+
   factory ProductReview.fromMap(Map<String, dynamic> map) {
     final vName = (map['variantName'] ?? '').toString();
     return ProductReview(
       reviewerName: (map['reviewerName'] ?? '').toString(),
       reviewerEmail: (map['reviewerEmail'] ?? '').toString(),
-      rating: (map['rating'] as num?)?.toInt() ?? 5,
+      rating: _parseInt(map['rating'], 5),
       comment: (map['comment'] ?? '').toString(),
       date: (map['date'] ?? '').toString(),
       variantName: vName.isNotEmpty ? vName : null,
     );
   }
+
+  factory ProductReview.fromJson(Map<String, dynamic> json) =>
+      ProductReview.fromMap(json);
 }
 
 class Product {
@@ -158,6 +178,8 @@ class Product {
     'isHidden': isHidden,
   };
 
+  Map<String, dynamic> toJson() => {'id': id, ...toMap()};
+
   factory Product.fromMap(Map<String, dynamic> map, {String id = ''}) {
     Uint8List? decoded;
     final b64 = (map['thumbnailBase64'] ?? '').toString();
@@ -183,21 +205,23 @@ class Product {
       title: (map['title'] ?? '').toString(),
       description: (map['description'] ?? '').toString(),
       category: (map['category'] ?? 'groceries').toString(),
-      price: (map['price'] as num?)?.toInt() ?? 0,
-      rating: (map['rating'] as num?)?.toDouble() ?? 4.8,
-      stock: (map['stock'] as num?)?.toInt() ?? 0,
+      price: _parseInt(map['price']),
+      rating: _parseDouble(map['rating'], 4.8),
+      stock: _parseInt(map['stock']),
       brand: (map['brand'] ?? 'Peken Bali').toString(),
       sku: (map['sku'] ?? 'MPK-001').toString(),
-      weightGram: (map['weightGram'] as num?)?.toInt() ?? 250,
+      weightGram: _parseInt(map['weightGram'], 250),
       thumbnail: (map['thumbnail'] ?? 'assets/images/products/1g.png').toString(),
       thumbnailBytes: decoded,
       images: rawImages,
       storeName: (map['storeName'] ?? 'Peken Bali Official Store').toString(),
       hook: (map['hook'] ?? 'Produk Unggulan MyPeken').toString(),
-      sellQuantity: (map['sellQuantity'] as num?)?.toInt() ?? 0,
+      sellQuantity: _parseInt(map['sellQuantity']),
       variants: rawVariants,
       reviews: rawReviews,
-      isHidden: map['isHidden'] == true,
+      isHidden: map['isHidden'] == true || map['isHidden'] == 'true',
     );
   }
+
+  factory Product.fromJson(Map<String, dynamic> json) => Product.fromMap(json);
 }
