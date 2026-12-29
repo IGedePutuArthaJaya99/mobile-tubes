@@ -34,9 +34,14 @@ class _RejectKycDialogState extends State<_RejectKycDialog> {
     Navigator.pop(context, _reasonCtrl.text.trim());
   }
 
+
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: AppColors.pureWhite,
+
+
+    // Tolak Pengajuan Toko bar
     title: const Text('Tolak Pengajuan Toko', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
     content: Form(
       key: _formKey,
@@ -48,11 +53,15 @@ class _RejectKycDialogState extends State<_RejectKycDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
+
+    // sub bar 
             'Tuliskan alasan penolakan untuk toko "${widget.storeName}" agar penjual dapat memperbaikinya.',
             style: const TextStyle(fontSize: 12, color: AppColors.gray),
           ),
           const SizedBox(height: 12),
           LabeledField(
+
+    // Label alasan dan fieldnya
             label: 'Alasan Penolakan *',
             controller: _reasonCtrl,
             hint: 'Contoh: Foto KTP buram atau nama rekening tidak sesuai',
@@ -67,6 +76,9 @@ class _RejectKycDialogState extends State<_RejectKycDialog> {
         ],
       ),
     ),
+
+    
+    // Batal atau kirim penolakan
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
       ElevatedButton(

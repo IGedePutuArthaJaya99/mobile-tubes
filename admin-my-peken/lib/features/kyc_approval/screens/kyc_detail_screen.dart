@@ -30,10 +30,14 @@ class _KycDetailScreenState extends State<KycDetailScreen> {
         ..clearSnackBars()
         ..showSnackBar(
           SnackBar(
+
+        // notif ketika tombol tolak di klik
             content: Text('Pengajuan "${req.namaToko}" ditolak.'),
             backgroundColor: AppColors.highlight,
           ),
         );
+
+
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -56,11 +60,16 @@ class _KycDetailScreenState extends State<KycDetailScreen> {
       ScaffoldMessenger.of(context)
         ..clearSnackBars()
         ..showSnackBar(
+
+  // notif ketika tombol setuju di klik
           SnackBar(
             content: Text('Toko "${req.namaToko}" disetujui & akun naik menjadi Pembeli & Penjual.'),
             backgroundColor: AppColors.brand,
           ),
         );
+
+
+
     } on StateError catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -93,10 +102,10 @@ class _KycDetailScreenState extends State<KycDetailScreen> {
         body: const EmptyView(icon: Icons.storefront_outlined, message: 'Data KYC tidak ditemukan.'),
       );
     }
-
     final req = state.kycList[idx];
     final isPending = req.status == KycStatus.pending;
 
+  // APPBAR
     return Scaffold(
       appBar: AppBar(title: const Text('Detail Profil & KYC')),
       body: SingleChildScrollView(
@@ -112,16 +121,22 @@ class _KycDetailScreenState extends State<KycDetailScreen> {
                     children: [
                       Expanded(
                         child: Text(
+
+              // Nama toko
                           req.namaToko,
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                         ),
                       ),
                       const SizedBox(width: 8),
+
+              // Status Disetujui. Ditolak, Menunggu
                       StatusBadge(status: req.status.name),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
+
+              // Username, kabupaten, provinsi
                     '@${req.ownerUsername} · ${req.kabupaten}, ${req.provinsi}',
                     style: const TextStyle(fontSize: 12, color: AppColors.gray),
                   ),
@@ -136,6 +151,9 @@ class _KycDetailScreenState extends State<KycDetailScreen> {
                         border: Border.all(color: AppColors.highlight.withValues(alpha: 0.35)),
                       ),
                       child: Text(
+
+
+                // Alasan Penolakan
                         'Alasan Penolakan: ${req.rejectionReason}',
                         style: const TextStyle(
                           fontSize: 12,
@@ -148,6 +166,9 @@ class _KycDetailScreenState extends State<KycDetailScreen> {
                 ],
               ),
             ),
+
+
+            // CARD Profil dan lokasi Toko
             const SizedBox(height: 12),
             AppCard(
               child: Column(
@@ -166,6 +187,9 @@ class _KycDetailScreenState extends State<KycDetailScreen> {
             const SizedBox(height: 12),
             AppCard(
               child: Column(
+
+            
+            // CARD Identitas KTP & Rekening
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text('Identitas KTP & Rekening', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
@@ -177,6 +201,10 @@ class _KycDetailScreenState extends State<KycDetailScreen> {
                 ],
               ),
             ),
+
+
+
+            //  CARD Dokumen Verifikasi (KYC)
             const SizedBox(height: 12),
             AppCard(
               child: Column(
@@ -214,6 +242,9 @@ class _KycDetailScreenState extends State<KycDetailScreen> {
                 ],
               ),
             ),
+
+
+          // IF MENUNGGU KYC
             if (isPending) ...[
               const SizedBox(height: 16),
               Row(

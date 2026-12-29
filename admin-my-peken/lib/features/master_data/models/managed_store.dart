@@ -41,6 +41,7 @@ class ManagedStore {
     createdAt: createdAt,
   );
 
+// simpan ke firebase
   Map<String, dynamic> toMap() => {
     'ownerId': ownerId,
     'ownerUsername': ownerUsername,
@@ -56,6 +57,7 @@ class ManagedStore {
     'createdAt': createdAt,
   };
 
+// ambil dari firebase ke objek dart
   factory ManagedStore.fromMap(Map<String, dynamic> map, {String id = ''}) => ManagedStore(
     id: id.isNotEmpty ? id : (map['id'] ?? '').toString(),
     ownerId: (map['ownerId'] ?? '').toString(),

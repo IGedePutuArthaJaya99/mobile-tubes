@@ -58,6 +58,9 @@ class _KycApprovalScreenState extends State<KycApprovalScreen> {
     ];
 
     return Column(
+
+
+      // tanda "Semua","Menunggu","Disetujui","Ditolak"
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
@@ -81,6 +84,10 @@ class _KycApprovalScreenState extends State<KycApprovalScreen> {
                   }).toList(),
                 ),
               ),
+
+
+
+        // Tanda Lokasi "Semua Wilayah"
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
                 key: ValueKey(_regionFilter),
@@ -132,6 +139,8 @@ class _KycCard extends StatelessWidget {
         MaterialPageRoute(builder: (_) => KycDetailScreen(kycId: req.id)),
       );
     },
+
+    // NAMA TOKO 
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -146,9 +155,16 @@ class _KycCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
+
+
+      // STATUS DISETUJUI, DITOLAK, ATAU MENUNGGU
             StatusBadge(status: req.status.name),
           ],
         ),
+
+
+
+      // Nama pemilik, Username. ALAMAT
         const SizedBox(height: 4),
         Text(
           '${req.namaPemilik} (@${req.ownerUsername}) · ${req.kabupaten}',
@@ -157,6 +173,10 @@ class _KycCard extends StatelessWidget {
           style: const TextStyle(fontSize: 12, color: AppColors.gray),
         ),
         const SizedBox(height: 8),
+
+
+
+        // DI ajukan tanggal
         Row(
           children: [
             Expanded(

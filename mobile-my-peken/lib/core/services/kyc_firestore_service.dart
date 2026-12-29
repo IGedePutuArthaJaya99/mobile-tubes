@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../../features/seller/kyc/models/kyc_submission.dart';
 
-const int kMaxFirestorePhotoChars = 900000;
+const int kMaxFirestorePhotoChars = 900000; //900kb
 
 class KycFirestoreService {
   bool get isReady => Firebase.apps.isNotEmpty;

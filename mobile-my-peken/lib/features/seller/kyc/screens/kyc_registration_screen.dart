@@ -45,6 +45,7 @@ class _KycRegistrationScreenState extends State<KycRegistrationScreen> {
   bool _loadedDraft = false;
   bool _editingRejected = false;
 
+// isi otomatis kotak yg di tolak admin sblmnya
   void _hydrateFrom(KycSubmission k) {
     _loadedDraft = true;
     _namaToko.text = k.namaToko;
@@ -84,6 +85,7 @@ class _KycRegistrationScreenState extends State<KycRegistrationScreen> {
     return check?.call(text);
   }
 
+// reset tombol
   void _reset() {
     for (final c in [_namaToko, _telepon, _deskripsi, _nik, _rekening, _pemilik, _alamat]) {
       c.clear();

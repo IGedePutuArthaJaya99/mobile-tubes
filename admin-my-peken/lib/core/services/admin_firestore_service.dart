@@ -82,6 +82,7 @@ class AdminFirestoreService {
         'rejectionReason': reason.trim(),
       });
 
+// SuspendUser, ActivateUser, SuspwndStore, ActivateStore
   Future<void> updateModeration({
     required String collection,
     required String docId,

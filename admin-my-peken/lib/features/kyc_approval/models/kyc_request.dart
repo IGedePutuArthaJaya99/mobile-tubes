@@ -33,6 +33,7 @@ class KycRequest {
   final KycStatus status;
   final String rejectionReason, createdAt;
 
+// ubah teks dari firebase jadi gambar
   Uint8List? decodeImage(String raw) {
     if (raw.isEmpty) return null;
     try {
@@ -42,6 +43,7 @@ class KycRequest {
     }
   }
 
+// salinan objek baru
   KycRequest copyWith({KycStatus? status, String? rejectionReason}) => KycRequest(
     id: id,
     userId: userId,
@@ -64,6 +66,7 @@ class KycRequest {
     createdAt: createdAt,
   );
 
+// objek to firebase
   Map<String, dynamic> toMap() => {
     'userId': userId,
     'ownerUsername': ownerUsername,
@@ -85,6 +88,7 @@ class KycRequest {
     'createdAt': createdAt,
   };
 
+//  dari firebase ke objek
   factory KycRequest.fromMap(Map<String, dynamic> map, {String id = ''}) {
     final rawStatus = (map['status'] ?? 'pending').toString();
     final parsed = KycStatus.values.firstWhere(

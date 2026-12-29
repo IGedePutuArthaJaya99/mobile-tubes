@@ -25,6 +25,7 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
     super.dispose();
   }
 
+// kerangka notif
   void _showNotice(String text, {Color color = AppColors.highlight}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -49,6 +50,7 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
     }
   }
 
+// notif berhasil suspend
   Future<void> _suspendUser(ManagedUser user) async {
     if (_busy) return;
     final result = await showSuspendDialog(context, targetName: user.username, isStore: false);
@@ -64,12 +66,15 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
     );
   }
 
+// notif berhasil aktifkan user
   Future<void> _activateUser(ManagedUser user) => _runAction(
     () => AdminScope.of(context).activateUser(user.id),
     'Akun @${user.username} berhasil diaktifkan kembali.',
     color: AppColors.brand,
   );
 
+
+// notif berhasil suspend
   Future<void> _suspendStore(ManagedStore store) async {
     if (_busy) return;
     final result = await showSuspendDialog(context, targetName: store.namaToko, isStore: true);
@@ -85,6 +90,7 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
     );
   }
 
+// notif berhasil aktifkan
   Future<void> _activateStore(ManagedStore store) => _runAction(
     () => AdminScope.of(context).activateStore(store.id),
     'Toko "${store.namaToko}" berhasil diaktifkan kembali.',
@@ -93,6 +99,8 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
 
   Future<void> _deleteUser(ManagedUser user) async {
     if (_busy) return;
+
+    // pop up konfirmasi delete akun
     final ok = await showDeleteConfirmDialog(
       context,
       title: 'Hapus Akun Pengguna',
@@ -100,6 +108,8 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
     );
     if (!ok || !mounted) return;
     await _runAction(
+
+      // notif berhasil hapus user
       () => AdminScope.of(context).deleteUser(user.id),
       'Akun @${user.username} berhasil dihapus.',
     );
@@ -107,6 +117,8 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
 
   Future<void> _deleteStore(ManagedStore store) async {
     if (_busy) return;
+
+    // pop up konfirmasi delete toko
     final ok = await showDeleteConfirmDialog(
       context,
       title: 'Hapus Toko',
@@ -114,6 +126,8 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
     );
     if (!ok || !mounted) return;
     await _runAction(
+
+      // notif berhasil hapus toko
       () => AdminScope.of(context).deleteStore(store),
       'Toko "${store.namaToko}" berhasil dihapus.',
     );
@@ -124,6 +138,7 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
     final state = AdminScope.of(context);
     final query = _searchCtrl.text.trim().toLowerCase();
 
+// menyaring user yg muncul di card
     final users = state.users.where((u) {
       final statusOk = _statusFilter == 'semua' || u.status == _statusFilter;
       final qOk = query.isEmpty ||
@@ -133,6 +148,7 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
       return statusOk && qOk;
     }).toList();
 
+// menyaring toko yg muncul di card
     final stores = state.stores.where((s) {
       final statusOk = _statusFilter == 'semua' || s.status == _statusFilter;
       final qOk = query.isEmpty ||
@@ -153,6 +169,8 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
               unselectedLabelColor: AppColors.gray,
               indicatorColor: AppColors.brand,
               tabs: [
+
+                // header nya
                 Tab(text: 'Pengguna (${state.users.length})'),
                 Tab(text: 'Toko (${state.stores.length})'),
               ],
@@ -167,6 +185,8 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
                     controller: _searchCtrl,
                     onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
+
+                      // searchbarnya
                       hintText: 'Cari username, no. WA, atau toko...',
                       prefixIcon: Icon(Icons.search, size: 18),
                       isDense: true,
@@ -182,6 +202,8 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
                     isExpanded: true,
                     decoration: const InputDecoration(isDense: true),
                     items: const [
+
+                      // dropdown itemnya
                       DropdownMenuItem(value: 'semua', child: Text('Semua', style: TextStyle(fontSize: 12))),
                       DropdownMenuItem(value: 'active', child: Text('Aktif', style: TextStyle(fontSize: 12))),
                       DropdownMenuItem(value: 'suspended', child: Text('Disuspend', style: TextStyle(fontSize: 12))),
@@ -195,11 +217,16 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
             ),
           ),
           Expanded(
+
+            // Kondisi page jika kosong
+
             child: TabBarView(
               children: [
                 users.isEmpty
                     ? const EmptyView(icon: Icons.people_outline, message: 'Tidak ada data pengguna.')
                     : ListView.separated(
+
+                      // card untuk nampilin pengguna di master data
                         padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
                         itemCount: users.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -213,6 +240,8 @@ class _MasterDataScreenState extends State<MasterDataScreen> {
                 stores.isEmpty
                     ? const EmptyView(icon: Icons.storefront_outlined, message: 'Tidak ada data toko.')
                     : ListView.separated(
+
+                      // card untuk nampilin toko di verifikasi toko
                         padding: const EdgeInsets.fromLTRB(14, 4, 14, 16),
                         itemCount: stores.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 10),

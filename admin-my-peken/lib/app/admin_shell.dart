@@ -54,10 +54,15 @@ class _AdminShellState extends State<AdminShell> {
           ),
         ),
       ),
+
+      // buat ngatur pindah page pada verifikasi toko atau master data
       body: _index == 0 ? const KycApprovalScreen() : const MasterDataScreen(),
       bottomNavigationBar: NavigationBar(
+
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
+
+        
         destinations: [
           NavigationDestination(
             icon: Badge(

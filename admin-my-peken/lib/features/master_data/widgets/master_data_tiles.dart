@@ -25,6 +25,8 @@ class UserMasterTile extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
+
+                // username dicard
                 '@${user.username}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -32,10 +34,14 @@ class UserMasterTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
+
+            // label badge status user
             StatusBadge(status: user.status),
           ],
         ),
         const SizedBox(height: 4),
+
+        // no wa pada card
         Text('No. WA: ${user.phone}', style: const TextStyle(fontSize: 12, color: AppColors.gray)),
         const SizedBox(height: 8),
         Row(
@@ -47,15 +53,21 @@ class UserMasterTile extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: user.isSeller
+
+                    // box, kalau seler hijau kalo pembeli kuning
                         ? AppColors.brand.withValues(alpha: 0.14)
                         : AppColors.cta.withValues(alpha: 0.18),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
+
+                  // label pembeli atau pembeli & penjual di card.
                     user.roleLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
+
+                  // text, kalau seler hijau kalo pembeli kuning
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
                       color: user.isSeller ? AppColors.brand : AppColors.pendingText,
@@ -64,6 +76,8 @@ class UserMasterTile extends StatelessWidget {
                 ),
               ),
             ),
+
+            // button suspend akun
             const SizedBox(width: 8),
             _ModerationButton(
               isSuspended: user.isSuspended,
@@ -71,6 +85,8 @@ class UserMasterTile extends StatelessWidget {
               onSuspend: onSuspend,
               onActivate: onActivate,
             ),
+
+            // button hapus akun
             const SizedBox(width: 6),
             _DeleteIconButton(onPressed: onDelete, tooltip: 'Hapus Akun'),
           ],
@@ -102,6 +118,8 @@ class StoreMasterTile extends StatelessWidget {
         Row(
           children: [
             Expanded(
+
+        // nama toko di card
               child: Text(
                 store.namaToko,
                 maxLines: 1,
@@ -110,10 +128,14 @@ class StoreMasterTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
+
+            // label badge status toko
             StatusBadge(status: store.status),
           ],
         ),
         const SizedBox(height: 4),
+
+        // nama pemilik dan lokasi di card
         Text(
           'Pemilik: @${store.ownerUsername} · ${store.kabupaten}',
           maxLines: 1,
@@ -125,12 +147,16 @@ class StoreMasterTile extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
+
+          // alamat di card
                 store.alamatLengkap,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 11, color: AppColors.gray),
               ),
             ),
+
+            // button suspend toko
             const SizedBox(width: 8),
             _ModerationButton(
               isSuspended: store.isSuspended,
@@ -138,6 +164,8 @@ class StoreMasterTile extends StatelessWidget {
               onSuspend: onSuspend,
               onActivate: onActivate,
             ),
+
+            // button hapus toko
             const SizedBox(width: 6),
             _DeleteIconButton(onPressed: onDelete, tooltip: 'Hapus Toko'),
           ],
@@ -149,6 +177,7 @@ class StoreMasterTile extends StatelessWidget {
   );
 }
 
+// kerangka button hapus
 class _DeleteIconButton extends StatelessWidget {
   const _DeleteIconButton({required this.onPressed, required this.tooltip});
 
@@ -173,6 +202,8 @@ class _DeleteIconButton extends StatelessWidget {
   );
 }
 
+
+// tombol suspend atau aktifkan
 class _ModerationButton extends StatelessWidget {
   const _ModerationButton({
     required this.isSuspended,
@@ -202,6 +233,8 @@ class _ModerationButton extends StatelessWidget {
   }
 }
 
+
+// teks alasan suspend
 class _SuspendReasonText extends StatelessWidget {
   const _SuspendReasonText({required this.until, required this.reason});
 

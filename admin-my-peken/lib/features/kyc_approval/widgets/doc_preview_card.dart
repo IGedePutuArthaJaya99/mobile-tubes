@@ -14,6 +14,9 @@ class DocPreviewCard extends StatelessWidget {
   final Uint8List? bytes;
   final IconData icon;
 
+
+
+//foto ketika di klik
   void _openZoom(BuildContext context) {
     if (bytes == null) return;
     showDialog<void>(
@@ -28,17 +31,25 @@ class DocPreviewCard extends StatelessWidget {
               children: [
                 const SizedBox(width: 14),
                 Expanded(
+
+      //  Teks "Logo Toko"
                   child: Text(
                     label,
                     style: const TextStyle(color: AppColors.pureWhite, fontWeight: FontWeight.w700),
                   ),
                 ),
+
+      
+      // Tombol silang
                 IconButton(
                   icon: const Icon(Icons.close, color: AppColors.pureWhite),
                   onPressed: () => Navigator.pop(ctx),
                 ),
               ],
             ),
+
+    
+    //  Gambar Foto dan setting ukurannya
             Flexible(
               child: InteractiveViewer(
                 child: Image.memory(
@@ -57,8 +68,12 @@ class DocPreviewCard extends StatelessWidget {
     );
   }
 
+
+//foto sebelum di klik
   @override
   Widget build(BuildContext context) => InkWell(
+
+//Klik kartu untuk buka detailnya 
     onTap: bytes != null ? () => _openZoom(context) : null,
     borderRadius: BorderRadius.circular(10),
     child: Container(
@@ -70,6 +85,8 @@ class DocPreviewCard extends StatelessWidget {
       ),
       child: Column(
         children: [
+
+  // Kotak Preview foto kecil
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
             child: bytes != null
@@ -92,6 +109,10 @@ class DocPreviewCard extends StatelessWidget {
                     child: Icon(icon, size: 28, color: AppColors.gray),
                   ),
           ),
+
+          
+
+    // teks judul di bawah foto ("Logo Toko", "Foto KTP", "Selfie KTP")
           const SizedBox(height: 6),
           Text(
             label,

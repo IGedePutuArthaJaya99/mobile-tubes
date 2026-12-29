@@ -68,6 +68,8 @@ Future<PickedImageData?> pickImageWithSheet(
 
   if (source == null || !context.mounted) return null;
 
+
+//buka kamera
   if (source == ImageSource.camera) {
     return Navigator.push<PickedImageData>(
       context,
@@ -81,6 +83,7 @@ Future<PickedImageData?> pickImageWithSheet(
     );
   }
 
+//buka folder galeri
   try {
     final file = await ImagePicker().pickImage(
       source: ImageSource.gallery,
@@ -100,6 +103,8 @@ Future<PickedImageData?> pickImageWithSheet(
       }
       return null;
     }
+
+  //hasil dari ambil dari galeri
     return PickedImageData(bytes: bytes, fileName: file.name);
   } catch (_) {
     if (context.mounted) {
